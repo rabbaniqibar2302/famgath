@@ -51,11 +51,11 @@ async function createPostgresClient(connectionString: string): Promise<DbClient>
     max: Number(process.env.PG_POOL_MAX || 5),
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
-    application_name: 'waris-famgath',
+    application_name: 'famgath',
   });
 
   pool.on('error', (err) => {
-    console.error('[waris:pg] idle client error:', err.message);
+    console.error('[famgath:pg] idle client error:', err.message);
   });
 
   const client: DbClient = {
@@ -93,7 +93,7 @@ async function createSqliteClient(): Promise<DbClient> {
     };
   };
 
-  const sqlitePath = path.resolve(process.env.SQLITE_PATH || './data/waris.db');
+  const sqlitePath = path.resolve(process.env.SQLITE_PATH || './data/famgath.db');
   fs.mkdirSync(path.dirname(sqlitePath), { recursive: true });
   const raw = new DatabaseSync(sqlitePath);
   raw.exec('PRAGMA foreign_keys = ON;');

@@ -1,6 +1,6 @@
 # Panduan Self-Host di Debian (1GB RAM / 1 Core)
 
-Aplikasi **Waris** dirancang sangat ringan tanpa Supabase atau layanan cloud eksternal. Total konsumsi RAM rata-rata hanya **~150–260 MB** (Astro Node SSR ~60–90 MB + PostgreSQL tuned ~90–140 MB + Nginx ~10 MB).
+Aplikasi **FamGath** dirancang sangat ringan tanpa Supabase atau layanan cloud eksternal. Total konsumsi RAM rata-rata hanya **~150–260 MB** (Astro Node SSR ~60–90 MB + PostgreSQL tuned ~90–140 MB + Nginx ~10 MB).
 
 ## Opsi 1: Langsung di Debian (Paling Hemat RAM)
 
@@ -21,7 +21,7 @@ sudo apt install -y nodejs
 ```
 
 ### 3. Terapkan konfigurasi hemat RAM PostgreSQL
-Salin nilai dari `deploy/postgres.conf` ke `/etc/postgresql/*/main/conf.d/waris.conf`, lalu:
+Salin nilai dari `deploy/postgres.conf` ke `/etc/postgresql/*/main/conf.d/famgath.conf`, lalu:
 ```bash
 sudo systemctl restart postgresql
 ```
@@ -31,16 +31,16 @@ sudo systemctl restart postgresql
 sudo -u postgres psql
 ```
 ```sql
-CREATE USER waris WITH PASSWORD 'GANTI_PASSWORD_KUAT';
-CREATE DATABASE waris OWNER waris;
+CREATE USER famgath WITH PASSWORD 'GANTI_PASSWORD_KUAT';
+CREATE DATABASE famgath OWNER famgath;
 \q
 ```
 
 ### 5. Clone, build, dan inisialisasi database
 ```bash
-sudo mkdir -p /var/www/waris && sudo chown -R $USER:$USER /var/www/waris
-git clone https://github.com/rabbaniqibar2302/famgath.git /var/www/waris
-cd /var/www/waris
+sudo mkdir -p /var/www/famgath && sudo chown -R $USER:$USER /var/www/famgath
+git clone https://github.com/rabbaniqibar2302/famgath.git /var/www/famgath
+cd /var/www/famgath
 cp .env.example .env
 nano .env   # Isi DATABASE_URL, ADMIN_PASSWORD, SESSION_SECRET
 npm ci
@@ -50,22 +50,22 @@ npm run db:init
 
 ### 6. Jalankan sebagai service systemd
 ```bash
-sudo chown -R www-data:www-data /var/www/waris
-sudo cp deploy/waris.service /etc/systemd/system/waris.service
+sudo chown -R www-data:www-data /var/www/famgath
+sudo cp deploy/famgath.service /etc/systemd/system/famgath.service
 sudo systemctl daemon-reload
-sudo systemctl enable --now waris
+sudo systemctl enable --now famgath
 curl http://127.0.0.1:4321/api/health
 ```
 
 ### 7. Pasang Nginx + HTTPS (Certbot)
 ```bash
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/waris
-sudo ln -s /etc/nginx/sites-available/waris /etc/nginx/sites-enabled/waris
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/famgath
+sudo ln -s /etc/nginx/sites-available/famgath /etc/nginx/sites-enabled/famgath
 sudo nginx -t && sudo systemctl reload nginx
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d silsilah.domainanda.com
 ```
-Jangan lupa ubah `COOKIE_SECURE=true` di `.env` setelah HTTPS aktif, lalu `sudo systemctl restart waris`.
+Jangan lupa ubah `COOKIE_SECURE=true` di `.env` setelah HTTPS aktif, lalu `sudo systemctl restart famgath`.
 
 ---
 
@@ -78,6 +78,6 @@ docker compose up -d --build
 
 ## Backup Otomatis PostgreSQL (Cron Harian)
 ```bash
-0 3 * * * pg_dump -U waris -h 127.0.0.1 waris | gzip > /var/backups/waris-$(date +\%F).sql.gz
+0 3 * * * pg_dump -U famgath -h 127.0.0.1 famgath | gzip > /var/backups/famgath-$(date +\%F).sql.gz
 ```
 Atau unduh cadangan JSON langsung dari menu **Admin > Pengaturan**.

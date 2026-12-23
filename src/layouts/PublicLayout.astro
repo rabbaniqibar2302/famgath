@@ -19,7 +19,7 @@ interface Props {
 const {
   title,
   description = 'Silsilah keturunan keluarga yang ringan, sederhana, dan mudah dijelajahi.',
-  familyName = 'Waris',
+  familyName = 'FamGath',
   fullBleed = false,
   activeNav = 'beranda',
 } = Astro.props;
@@ -36,7 +36,7 @@ const {
     <script is:inline>
       (function () {
         try {
-          var mode = localStorage.getItem('waris-theme-mode') || 'auto';
+          var mode = localStorage.getItem('famgath-theme-mode') || 'auto';
           var resolved = mode === 'auto'
             ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
             : mode;

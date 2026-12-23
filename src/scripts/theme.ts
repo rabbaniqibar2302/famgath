@@ -1,6 +1,6 @@
 export type ThemeMode = 'light' | 'dark' | 'auto';
 
-const STORAGE_KEY = 'waris-theme-mode';
+const STORAGE_KEY = 'famgath-theme-mode';
 
 function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
   if (mode === 'auto') {

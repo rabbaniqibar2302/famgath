@@ -111,7 +111,7 @@ async function run() {
           [
             (process.env.ADMIN_USERNAME || 'admin').toLowerCase(),
             process.env.ADMIN_NAME || 'Pengelola Keluarga',
-            hashPassword(process.env.ADMIN_PASSWORD || 'waris-admin-2026'),
+            hashPassword(process.env.ADMIN_PASSWORD || 'famgath-admin-2026'),
             now,
           ],
         );
@@ -125,7 +125,7 @@ async function run() {
     console.log('[db:init] DATABASE_URL tidak disetel — memakai SQLite lokal fallback.');
     const require = createRequire(import.meta.url);
     const { DatabaseSync } = require('node:sqlite');
-    const sqlitePath = path.resolve(process.env.SQLITE_PATH || './data/waris.db');
+    const sqlitePath = path.resolve(process.env.SQLITE_PATH || './data/famgath.db');
     fs.mkdirSync(path.dirname(sqlitePath), { recursive: true });
     const db = new DatabaseSync(sqlitePath);
     db.exec('PRAGMA foreign_keys = ON;');

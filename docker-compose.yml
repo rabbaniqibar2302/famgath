@@ -3,16 +3,16 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: waris
-      POSTGRES_USER: waris
+      POSTGRES_DB: famgath
+      POSTGRES_USER: famgath
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ganti_password_kuat}
     volumes:
-      - waris_pgdata:/var/lib/postgresql/data
+      - famgath_pgdata:/var/lib/postgresql/data
       - ./deploy/postgres.conf:/etc/postgresql/postgresql.conf:ro
     command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
     mem_limit: 256m
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U waris -d waris"]
+      test: ["CMD-SHELL", "pg_isready -U famgath -d famgath"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -27,11 +27,11 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 4321
-      DATABASE_URL: postgresql://waris:${POSTGRES_PASSWORD:-ganti_password_kuat}@db:5432/waris
+      DATABASE_URL: postgresql://famgath:${POSTGRES_PASSWORD:-ganti_password_kuat}@db:5432/famgath
       PG_POOL_MAX: "5"
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_NAME: ${ADMIN_NAME:-Pengelola Keluarga}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-waris-admin-ganti-ini}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-famgath-admin-ganti-ini}
       SESSION_SECRET: ${SESSION_SECRET:-ganti_string_acak_panjang_minimal_32}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       UPLOAD_DIR: /app/uploads
@@ -42,4 +42,4 @@ services:
     mem_limit: 320m
 
 volumes:
-  waris_pgdata:
+  famgath_pgdata:

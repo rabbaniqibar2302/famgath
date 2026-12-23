@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { AstroCookies } from 'astro';
 import { getDb } from './db';
 
-export const SESSION_COOKIE = 'waris_session';
+export const SESSION_COOKIE = 'famgath_session';
 const SESSION_TTL_DAYS = 14;
 
 export interface AdminUser {
@@ -29,7 +29,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 function hashToken(token: string): string {
-  const secret = process.env.SESSION_SECRET || 'waris-default-local-secret-change-in-production';
+  const secret = process.env.SESSION_SECRET || 'famgath-default-local-secret-change-in-production';
   return crypto.createHash('sha256').update(`${secret}:${token}`).digest('hex');
 }
 

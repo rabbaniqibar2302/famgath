@@ -1,4 +1,4 @@
-# Waris (FamGath) — Silsilah Keturunan Keluarga
+# FamGath — Silsilah Keturunan Keluarga
 
 Aplikasi web silsilah keturunan keluarga yang ringan, cepat, self-hostable (tanpa Supabase), dibangun dengan **Astro.js**, **PostgreSQL**, **Tailwind CSS v4**, **Lenis**, **GSAP**, dan font **Roboto** lokal.
 
@@ -15,17 +15,17 @@ Aplikasi web silsilah keturunan keluarga yang ringan, cepat, self-hostable (tanp
 npm install
 npm run dev
 ```
-Jika `DATABASE_URL` belum disetel, aplikasi otomatis menggunakan fallback SQLite bawaan Node (`./data/waris.db`) lengkap dengan data contoh **Keluarga Kartawijaya** (4 generasi, 17 anggota).
+Jika `DATABASE_URL` belum disetel, aplikasi otomatis menggunakan fallback SQLite bawaan Node (`./data/famgath.db`) lengkap dengan data contoh **Keluarga Kartawijaya** (4 generasi, 17 anggota).
 
 - Halaman publik: `http://localhost:4321/`
 - Pohon silsilah penuh: `http://localhost:4321/silsilah`
 - Panel admin: `http://localhost:4321/admin`
-- Kredensial default lokal: username `admin` / sandi `waris-admin-2026` (ubah melalui `.env` atau menu **Pengaturan** di produksi).
+- Kredensial default lokal: username `admin` / sandi `famgath-admin-2026` (ubah melalui `.env` atau menu **Pengaturan** di produksi).
 
 ## Deploy ke Server Debian (1GB RAM / 1 Core)
 Lihat panduan lengkap di [deploy/DEBIAN_SETUP.md](./deploy/DEBIAN_SETUP.md).
 - Konfigurasi PostgreSQL hemat RAM: `deploy/postgres.conf`
-- Unit systemd (`MemoryMax=280M`): `deploy/waris.service`
+- Unit systemd (`MemoryMax=280M`): `deploy/famgath.service`
 - Reverse proxy Nginx + gzip: `deploy/nginx.conf`
 - Alternatif Docker: `docker-compose.yml`
 

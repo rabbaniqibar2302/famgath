@@ -1,0 +1,18 @@
+# /etc/systemd/system/famgath.service
+[Unit]
+Description=FamGath Silsilah Keluarga (Astro SSR)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/famgath
+EnvironmentFile=/var/www/famgath/.env
+ExecStart=/usr/bin/node --max-old-space-size=256 /var/www/famgath/dist/server/entry.mjs
+Restart=always
+RestartSec=3
+MemoryMax=280M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

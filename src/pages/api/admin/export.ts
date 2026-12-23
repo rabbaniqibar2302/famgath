@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
 
   const payload = {
     exportedAt: new Date().toISOString(),
-    app: 'waris-famgath',
+    app: 'famgath',
     settings,
     members,
     relations,
@@ -22,7 +22,7 @@ export const GET: APIRoute = async () => {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      'Content-Disposition': `attachment; filename="waris-backup-${new Date().toISOString().slice(0, 10)}.json"`,
+      'Content-Disposition': `attachment; filename="famgath-backup-${new Date().toISOString().slice(0, 10)}.json"`,
     },
   });
 };

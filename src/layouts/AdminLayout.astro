@@ -13,7 +13,7 @@ interface Props {
   familyName?: string;
 }
 
-const { title, active = 'ringkasan', familyName = 'Waris' } = Astro.props;
+const { title, active = 'ringkasan', familyName = 'FamGath' } = Astro.props;
 const admin = Astro.locals.admin;
 
 const navItems = [
@@ -34,7 +34,7 @@ const navItems = [
     <script is:inline>
       (function () {
         try {
-          var mode = localStorage.getItem('waris-admin-theme') || 'dark';
+          var mode = localStorage.getItem('famgath-admin-theme') || 'dark';
           var resolved = mode === 'auto'
             ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
             : mode;
@@ -51,7 +51,7 @@ const navItems = [
       <!-- Top Horizontal Pill Bar (CHECK BOX reference style) -->
       <header class="flex items-center justify-between gap-3 pb-6">
         <div class="flex items-center gap-3 min-w-0">
-          <a href="/admin" class="shrink-0" title="Waris Studio Admin">
+          <a href="/admin" class="shrink-0" title="FamGath Studio Admin">
             <BrandLogo markOnly darkCircle />
           </a>
 
@@ -242,7 +242,7 @@ const navItems = [
       import { initMotion } from '../scripts/motion';
       initMotion();
 
-      const ADMIN_THEME_KEY = 'waris-admin-theme';
+      const ADMIN_THEME_KEY = 'famgath-admin-theme';
       function applyAdmTheme(mode: string) {
         const resolved =
           mode === 'auto'
