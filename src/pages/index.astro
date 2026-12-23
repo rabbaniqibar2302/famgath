@@ -22,6 +22,8 @@ const [settings, members, relations, events] = await Promise.all([
 
 const forest = buildFamilyForest(members, relations, settings.root_member_id);
 const stats = computeFamilyStats(members, relations, events);
+const memberMap = new Map(members.map((m) => [m.id, m]));
+
 const categoryLabel: Record<string, string> = {
   reuni: 'Reuni',
   sejarah: 'Sejarah',
@@ -29,6 +31,20 @@ const categoryLabel: Record<string, string> = {
   kelahiran: 'Kelahiran',
   kenangan: 'Kenangan',
 };
+
+const eventPayloads = events.map((ev) => ({
+  id: ev.id,
+  title: ev.title,
+  category: categoryLabel[ev.category] || ev.category,
+  dateLabel: formatDateId(ev.event_date),
+  location: ev.location || '',
+  description: ev.description || '',
+  photoUrl: ev.photo_url || '',
+  members: ev.member_ids
+    .map((mid) => memberMap.get(mid))
+    .filter(Boolean)
+    .map((m) => ({ id: m!.id, name: m!.nickname || m!.full_name })),
+}));
 ---
 
 <PublicLayout
@@ -92,7 +108,7 @@ const categoryLabel: Record<string, string> = {
     <TreeViewer forest={forest} members={members} defaultOpenDepth={2} showSearch={true} />
   </section>
 
-  <!-- Minimal Seamless Family Note (no photo/illustration) -->
+  <!-- Minimal Seamless Family Note (no decorative illustration) -->
   <section class="mx-auto max-w-4xl px-4 sm:px-6 py-10">
     <div
       data-gsap="fade-up"
@@ -123,7 +139,7 @@ const categoryLabel: Record<string, string> = {
         Telusuri per Generasi
       </h2>
       <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
-        Pilih salah satu nama untuk membaca kisah dan hubungannya dalam keluarga.
+        Pilih salah satu nama untuk membaca profil dan hubungannya dalam keluarga.
       </p>
     </div>
 
@@ -166,39 +182,216 @@ const categoryLabel: Record<string, string> = {
     </div>
   </section>
 
-  <!-- Family Timeline / Cerita (clean borderless vertical cadence) -->
-  {events.length > 0 && (
+  <!-- Family Timeline / Linimasa (CLICKABLE cards opening detail modal with event photo!) -->
+  {eventPayloads.length > 0 && (
     <section id="cerita" class="mx-auto max-w-4xl px-4 sm:px-6 py-12">
       <div data-gsap="fade-up" class="mb-8 text-center">
         <h2 class="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          Jejak &amp; Momen Keluarga
+          Linimasa Keluarga
         </h2>
         <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
-          Catatan pertemuan, sejarah, dan peristiwa penting dari masa ke masa.
+          Klik salah satu momen untuk melihat foto dan rincian lengkapnya.
         </p>
       </div>
 
       <div data-gsap="stagger" class="space-y-3">
-        {events.map((ev) => (
-          <article class="seamless-surface flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
-            <div class="space-y-1.5 max-w-2xl">
+        {eventPayloads.map((ev) => (
+          <button
+            type="button"
+            data-event-modal-trigger={JSON.stringify(ev)}
+            class="seamless-surface group w-full text-left flex flex-col sm:flex-row sm:items-center gap-4 rounded-3xl p-4 sm:p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            {ev.photoUrl && (
+              <div class="h-40 w-full sm:h-20 sm:w-28 rounded-2xl overflow-hidden bg-[var(--surface-muted)] shrink-0">
+                <img
+                  src={ev.photoUrl}
+                  alt={ev.title}
+                  loading="lazy"
+                  decoding="async"
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+            )}
+            <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
                 <span class="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-medium text-[var(--accent)]">
-                  {categoryLabel[ev.category] || ev.category}
+                  {ev.category}
                 </span>
-                {ev.location && <span>{ev.location}</span>}
+                <span class="tnum">{ev.dateLabel}</span>
+                {ev.location && <span>&middot; {ev.location}</span>}
               </div>
-              <h3 class="text-base font-bold text-[var(--text-primary)] sm:text-lg">{ev.title}</h3>
+              <h3 class="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors sm:text-lg">
+                {ev.title}
+              </h3>
               {ev.description && (
-                <p class="text-sm leading-relaxed text-[var(--text-secondary)]">{ev.description}</p>
+                <p class="line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {ev.description}
+                </p>
               )}
             </div>
-            <time class="text-xs font-medium text-[var(--text-muted)] sm:text-right whitespace-nowrap tnum pt-1">
-              {formatDateId(ev.event_date)}
-            </time>
-          </article>
+            <span class="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)] transition-colors shrink-0">
+              <Icon name="ph:caret-right-bold" class="h-4 w-4" />
+            </span>
+          </button>
         ))}
       </div>
     </section>
   )}
+
+  <!-- Event Detail Modal (hidden by default to prevent flash on load!) -->
+  <div
+    id="event-modal-backdrop"
+    style="display: none;"
+    aria-hidden="true"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-[3px] p-4 opacity-0 transition-opacity duration-200"
+  >
+    <div
+      id="event-modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="em-title"
+      data-lenis-prevent
+      class="seamless-surface relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[32px] scale-95 transition-transform duration-200"
+    >
+      <button
+        type="button"
+        id="em-close"
+        aria-label="Tutup detail acara"
+        class="absolute top-3.5 right-3.5 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm hover:bg-black/80 transition-colors cursor-pointer"
+      >
+        <Icon name="ph:x-bold" class="h-4 w-4" />
+      </button>
+
+      <div id="em-photo-wrap" class="hidden w-full aspect-[16/9] bg-[var(--surface-muted)] overflow-hidden">
+        <img id="em-photo" src="" alt="" class="h-full w-full object-cover" />
+      </div>
+
+      <div class="p-6 sm:p-7">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+          <span id="em-category" class="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-medium text-[var(--accent)]"></span>
+          <span id="em-date" class="tnum"></span>
+        </div>
+        <h3 id="em-title" class="mt-3 text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"></h3>
+        <div id="em-location-wrap" class="mt-1.5 hidden items-center gap-1.5 text-sm text-[var(--text-muted)]">
+          <Icon name="ph:map-pin-bold" class="h-3.5 w-3.5 shrink-0" />
+          <span id="em-location"></span>
+        </div>
+        <p id="em-description" class="mt-4 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]"></p>
+
+        <div id="em-members-wrap" class="mt-5 hidden">
+          <div class="text-xs font-medium text-[var(--text-muted)] mb-2">Anggota Terkait</div>
+          <div id="em-members" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </PublicLayout>
+
+<script>
+  const backdrop = document.getElementById('event-modal-backdrop') as HTMLElement | null;
+  const card = document.getElementById('event-modal-card') as HTMLElement | null;
+  const closeBtn = document.getElementById('em-close');
+  const photoWrap = document.getElementById('em-photo-wrap')!;
+  const photoEl = document.getElementById('em-photo') as HTMLImageElement;
+  const catEl = document.getElementById('em-category')!;
+  const dateEl = document.getElementById('em-date')!;
+  const titleEl = document.getElementById('em-title')!;
+  const locWrap = document.getElementById('em-location-wrap')!;
+  const locEl = document.getElementById('em-location')!;
+  const descEl = document.getElementById('em-description')!;
+  const memWrap = document.getElementById('em-members-wrap')!;
+  const memEl = document.getElementById('em-members')!;
+
+  let closeTimer: number | undefined;
+
+  function openEventModal(ev: {
+    title: string;
+    category: string;
+    dateLabel: string;
+    location: string;
+    description: string;
+    photoUrl: string;
+    members: Array<{ id: string; name: string }>;
+  }) {
+    if (!backdrop || !card) return;
+    window.clearTimeout(closeTimer);
+
+    if (ev.photoUrl) {
+      photoEl.src = ev.photoUrl;
+      photoEl.alt = ev.title;
+      photoWrap.classList.remove('hidden');
+    } else {
+      photoEl.src = '';
+      photoWrap.classList.add('hidden');
+    }
+
+    catEl.textContent = ev.category || '';
+    dateEl.textContent = ev.dateLabel || '';
+    titleEl.textContent = ev.title || '';
+
+    if (ev.location) {
+      locEl.textContent = ev.location;
+      locWrap.classList.remove('hidden');
+      locWrap.classList.add('flex');
+    } else {
+      locWrap.classList.add('hidden');
+      locWrap.classList.remove('flex');
+    }
+
+    descEl.textContent = ev.description || 'Belum ada keterangan tambahan untuk momen ini.';
+
+    memEl.innerHTML = '';
+    if (ev.members && ev.members.length > 0) {
+      ev.members.forEach((m) => {
+        const a = document.createElement('a');
+        a.href = `/anggota/${encodeURIComponent(m.id)}`;
+        a.className = 'rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors';
+        a.textContent = m.name;
+        memEl.appendChild(a);
+      });
+      memWrap.classList.remove('hidden');
+    } else {
+      memWrap.classList.add('hidden');
+    }
+
+    backdrop.style.display = 'flex';
+    backdrop.classList.remove('hidden');
+    backdrop.setAttribute('aria-hidden', 'false');
+    void backdrop.offsetWidth;
+    requestAnimationFrame(() => {
+      backdrop.classList.remove('opacity-0');
+      card.classList.remove('scale-95');
+    });
+  }
+
+  function closeEventModal() {
+    if (!backdrop || !card) return;
+    backdrop.classList.add('opacity-0');
+    card.classList.add('scale-95');
+    backdrop.setAttribute('aria-hidden', 'true');
+    window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => {
+      backdrop.classList.add('hidden');
+      backdrop.style.display = 'none';
+    }, 210);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-event-modal-trigger]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      try {
+        const ev = JSON.parse(btn.dataset.eventModalTrigger || '{}');
+        openEventModal(ev);
+      } catch {
+        // ignore invalid payload
+      }
+    });
+  });
+
+  closeBtn?.addEventListener('click', closeEventModal);
+  backdrop?.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeEventModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeEventModal();
+  });
+</script>

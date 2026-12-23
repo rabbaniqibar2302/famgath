@@ -50,6 +50,7 @@ export interface FamilyEvent {
   category: 'reuni' | 'sejarah' | 'pernikahan' | 'kelahiran' | 'kenangan';
   location: string | null;
   description: string | null;
+  photo_url: string | null;
   member_ids: string[];
   created_at: string;
 }

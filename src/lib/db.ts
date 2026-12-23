@@ -76,6 +76,12 @@ async function createPostgresClient(connectionString: string): Promise<DbClient>
   for (const stmt of SCHEMA_STATEMENTS) {
     await client.exec(stmt);
   }
+  // Safe idempotent migration for older databases created before events.photo_url existed
+  try {
+    await client.exec('ALTER TABLE events ADD COLUMN photo_url TEXT');
+  } catch {
+    // column already exists
+  }
 
   return client;
 }
@@ -120,6 +126,11 @@ async function createSqliteClient(): Promise<DbClient> {
 
   for (const stmt of SCHEMA_STATEMENTS) {
     await client.exec(stmt);
+  }
+  try {
+    await client.exec('ALTER TABLE events ADD COLUMN photo_url TEXT');
+  } catch {
+    // column already exists
   }
 
   return client;

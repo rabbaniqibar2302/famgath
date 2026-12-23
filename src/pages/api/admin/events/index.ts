@@ -34,9 +34,9 @@ export const POST: APIRoute = async ({ request }) => {
   const db = await getDb();
 
   await db.query(
-    `INSERT INTO events (id, title, event_date, category, location, description, member_ids, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [id, d.title, d.event_date ?? null, d.category, d.location ?? null, d.description ?? null, JSON.stringify(d.member_ids), now],
+    `INSERT INTO events (id, title, event_date, category, location, description, photo_url, member_ids, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [id, d.title, d.event_date ?? null, d.category, d.location ?? null, d.description ?? null, d.photo_url ?? null, JSON.stringify(d.member_ids), now],
   );
 
   return new Response(JSON.stringify({ ok: true, id }), {

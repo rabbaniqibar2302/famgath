@@ -7,6 +7,32 @@ function hashPasswordSync(password: string): string {
   return `scrypt:${salt}:${derived}`;
 }
 
+const DEMO_MEMBER_PHOTOS: Record<string, string> = {
+  'm-001': 'https://randomuser.me/api/portraits/men/75.jpg',
+  'm-002': 'https://randomuser.me/api/portraits/women/65.jpg',
+  'm-003': 'https://randomuser.me/api/portraits/men/62.jpg',
+  'm-004': 'https://randomuser.me/api/portraits/women/52.jpg',
+  'm-005': 'https://randomuser.me/api/portraits/women/58.jpg',
+  'm-006': 'https://randomuser.me/api/portraits/men/67.jpg',
+  'm-007': 'https://randomuser.me/api/portraits/men/54.jpg',
+  'm-008': 'https://randomuser.me/api/portraits/women/47.jpg',
+  'm-009': 'https://randomuser.me/api/portraits/men/32.jpg',
+  'm-010': 'https://randomuser.me/api/portraits/women/44.jpg',
+  'm-011': 'https://randomuser.me/api/portraits/women/28.jpg',
+  'm-012': 'https://randomuser.me/api/portraits/men/22.jpg',
+  'm-013': 'https://randomuser.me/api/portraits/women/17.jpg',
+  'm-014': 'https://randomuser.me/api/portraits/men/15.jpg',
+  'm-015': 'https://randomuser.me/api/portraits/women/12.jpg',
+};
+
+const DEMO_EVENT_PHOTOS: Record<string, string> = {
+  'e-001': 'https://picsum.photos/seed/famgath-wedding-1962/960/560',
+  'e-002': 'https://picsum.photos/seed/famgath-house-1978/960/560',
+  'e-003': 'https://picsum.photos/seed/famgath-reuni-2024/960/560',
+  'e-004': 'https://picsum.photos/seed/famgath-birth-2025/960/560',
+  'e-005': 'https://picsum.photos/seed/famgath-garut-2027/960/560',
+};
+
 export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
   const now = new Date().toISOString();
 
@@ -45,7 +71,16 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
 
   // 3. Seed realistic Indonesian multi-generation family tree if members table is empty
   const membersCount = await db.query<{ cnt: string | number }>('SELECT COUNT(*) AS cnt FROM members');
-  if (Number(membersCount.rows[0]?.cnt ?? 0) > 0) return;
+  if (Number(membersCount.rows[0]?.cnt ?? 0) > 0) {
+    // Backfill demo photos only for untouched default seed IDs still missing photo_url
+    for (const [id, url] of Object.entries(DEMO_MEMBER_PHOTOS)) {
+      await db.query('UPDATE members SET photo_url = $1 WHERE id = $2 AND (photo_url IS NULL OR photo_url = $3)', [url, id, '']);
+    }
+    for (const [id, url] of Object.entries(DEMO_EVENT_PHOTOS)) {
+      await db.query('UPDATE events SET photo_url = $1 WHERE id = $2 AND (photo_url IS NULL OR photo_url = $3)', [url, id, '']);
+    }
+    return;
+  }
 
   const seedMembers = [
     // Generasi 1 (Leluhur)
@@ -335,12 +370,12 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
-        NULL, $13, NULL, NULL, $14, $15, $15
+        $13, $14, NULL, NULL, $15, $16, $16
       )`,
       [
         m.id, m.full_name, m.nickname, m.gender, m.birth_date, m.death_date, m.is_alive,
         m.birth_place, m.current_city, m.occupation, m.branch_name, m.generation,
-        m.bio, m.sort_order, now,
+        DEMO_MEMBER_PHOTOS[m.id] ?? null, m.bio, m.sort_order, now,
       ],
     );
   }
@@ -439,9 +474,9 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
 
   for (const e of seedEvents) {
     await db.query(
-      `INSERT INTO events (id, title, event_date, category, location, description, member_ids, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [e.id, e.title, e.event_date, e.category, e.location, e.description, e.member_ids, now],
+      `INSERT INTO events (id, title, event_date, category, location, description, photo_url, member_ids, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [e.id, e.title, e.event_date, e.category, e.location, e.description, DEMO_EVENT_PHOTOS[e.id] ?? null, e.member_ids, now],
     );
   }
 }

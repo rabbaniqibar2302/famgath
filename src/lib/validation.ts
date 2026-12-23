@@ -51,6 +51,7 @@ export const eventSchema = z.object({
   category: z.enum(['reuni', 'sejarah', 'pernikahan', 'kelahiran', 'kenangan']),
   location: z.preprocess(emptyToNull, z.string().max(120).nullable().optional()),
   description: z.preprocess(emptyToNull, z.string().max(2000).nullable().optional()),
+  photo_url: z.preprocess(emptyToNull, z.string().max(400).nullable().optional()),
   member_ids: z.array(z.string()).optional().default([]),
 });
 

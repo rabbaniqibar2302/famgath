@@ -82,6 +82,7 @@ const STATEMENTS = [
     category TEXT NOT NULL CHECK (category IN ('reuni', 'sejarah', 'pernikahan', 'kelahiran', 'kenangan')),
     location TEXT,
     description TEXT,
+    photo_url TEXT,
     member_ids TEXT,
     created_at TEXT NOT NULL
   )`,

@@ -1,11 +1,12 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { Icon } from 'astro-icon/components';
-import { getSiteSettings, getAllEvents, formatDateId } from '../../lib/family';
+import { getSiteSettings, getAllEvents, getAllMembers, formatDateId } from '../../lib/family';
 
-const [settings, events] = await Promise.all([
+const [settings, events, members] = await Promise.all([
   getSiteSettings(),
   getAllEvents(),
+  getAllMembers(),
 ]);
 
 const catTone: Record<string, string> = {
@@ -20,13 +21,47 @@ const catTone: Record<string, string> = {
 <AdminLayout title="Acara" active="acara" familyName={settings.family_name}>
   <div class="mb-6">
     <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)]">Acara &amp; Momen</h1>
-    <p class="mt-1 text-xs text-[var(--adm-muted)]">Catat reuni keluarga, pernikahan, kelahiran, atau jejak sejarah penting.</p>
+    <p class="mt-1 text-xs text-[var(--adm-muted)]">Tambahkan foto, tanggal, lokasi, dan detail agar muncul di modal linimasa halaman awal.</p>
   </div>
 
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <!-- Add / Edit Event Form -->
     <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] lg:col-span-5 h-fit">
-      <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-4">Catat Momen Baru</h2>
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="ev-form-title" class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]">Catat Momen Baru</h2>
+        <button type="button" id="ev-cancel-edit" class="hidden text-xs font-medium text-[#ff8c28] hover:underline cursor-pointer">
+          Batal Edit
+        </button>
+      </div>
+
       <form id="ev-form" class="space-y-3.5">
+        <input type="hidden" id="ev-id" name="id" />
+        <input type="hidden" id="ev-photo-url" name="photo_url" />
+
+        <!-- Event Photo Upload -->
+        <div class="rounded-2xl bg-[var(--adm-pill)] p-3.5 space-y-2.5 border border-[var(--adm-hair)]">
+          <div id="ev-photo-preview" class="hidden relative overflow-hidden rounded-xl aspect-[16/9] bg-[#222]">
+            <img id="ev-photo-img" src="" alt="Preview foto acara" class="h-full w-full object-cover" />
+            <button
+              type="button"
+              id="ev-remove-photo"
+              title="Hapus foto"
+              class="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#ff8c28] hover:text-[#070707] cursor-pointer"
+            >
+              <Icon name="ph:x-bold" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div>
+            <label for="ev-photo-input" class="block text-xs text-[var(--adm-muted)] mb-1.5">Foto Acara (Opsional, maks 2 MB)</label>
+            <input
+              id="ev-photo-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="block w-full text-xs text-[var(--adm-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[#2a2a2a] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#a4f14c] hover:file:text-[#070707] cursor-pointer"
+            />
+          </div>
+        </div>
+
         <div class="space-y-1.5">
           <label for="ev-title" class="block text-xs text-[var(--adm-muted)]">Judul Peristiwa *</label>
           <input id="ev-title" name="title" required placeholder="Contoh: Reuni Lebaran 2027" class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
@@ -55,36 +90,70 @@ const catTone: Record<string, string> = {
           <label for="ev-desc" class="block text-xs text-[var(--adm-muted)]">Deskripsi</label>
           <textarea id="ev-desc" name="description" rows="3" class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]"></textarea>
         </div>
+
+        <!-- Optional linked family members -->
+        <div class="space-y-1.5">
+          <span class="block text-xs text-[var(--adm-muted)]">Anggota Terkait (Opsional)</span>
+          <div class="max-h-32 overflow-y-auto rounded-2xl bg-[var(--adm-pill)] p-3 border border-[var(--adm-hair)] flex flex-wrap gap-1.5" data-lenis-prevent>
+            {members.map((m) => (
+              <label class="inline-flex items-center gap-1.5 rounded-full bg-[var(--adm-card)] px-2.5 py-1 text-[11px] text-[var(--adm-text)] cursor-pointer hover:bg-[#a4f14c]/20">
+                <input type="checkbox" name="member_ids" value={m.id} class="ev-member-check accent-[#a4f14c]" />
+                <span>{m.nickname || m.full_name}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
         <p id="ev-err" class="hidden text-xs text-[#ff9f4d]"></p>
-        <button type="submit" class="w-full rounded-full bg-[#a4f14c] px-5 py-3 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer">
+        <button id="ev-submit-btn" type="submit" class="w-full rounded-full bg-[#a4f14c] px-5 py-3 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer">
           Simpan Momen
         </button>
       </form>
     </section>
 
+    <!-- Event List with Photos -->
     <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] lg:col-span-7">
       <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-4">Daftar Linimasa ({events.length})</h2>
       <div class="space-y-3">
         {events.map((ev) => (
-          <article class="flex items-start justify-between gap-4 rounded-2xl bg-[var(--adm-pill)] p-4 border border-[var(--adm-hair)]">
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class:list={['rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase', catTone[ev.category] || 'bg-white text-black']}>
-                  {ev.category}
-                </span>
-                <span class="text-xs text-[var(--adm-muted)] tnum">{formatDateId(ev.event_date)}</span>
+          <article class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 rounded-2xl bg-[var(--adm-pill)] p-3.5 border border-[var(--adm-hair)]">
+            <div class="flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="h-16 w-20 rounded-xl bg-[#222] overflow-hidden shrink-0 flex items-center justify-center text-[var(--adm-muted)]">
+                {ev.photo_url ? (
+                  <img src={ev.photo_url} alt={ev.title} loading="lazy" class="h-full w-full object-cover" />
+                ) : (
+                  <Icon name="ph:image-bold" class="h-5 w-5" />
+                )}
               </div>
-              <h3 class="text-sm font-bold text-[var(--adm-text)]">{ev.title}</h3>
-              {ev.description && <p class="text-xs leading-relaxed text-[var(--adm-muted)]">{ev.description}</p>}
+              <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class:list={['rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase', catTone[ev.category] || 'bg-white text-black']}>
+                    {ev.category}
+                  </span>
+                  <span class="text-xs text-[var(--adm-muted)] tnum">{formatDateId(ev.event_date)}</span>
+                </div>
+                <h3 class="text-sm font-bold text-[var(--adm-text)]">{ev.title}</h3>
+                {ev.location && <p class="text-[11px] text-[var(--adm-muted)]">{ev.location}</p>}
+              </div>
             </div>
-            <button
-              type="button"
-              data-del-ev={ev.id}
-              title="Hapus momen"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] cursor-pointer shrink-0"
-            >
-              <Icon name="ph:trash-bold" class="h-3.5 w-3.5" />
-            </button>
+            <div class="flex items-center gap-1.5 self-end sm:self-start shrink-0">
+              <button
+                type="button"
+                data-edit-ev={JSON.stringify(ev)}
+                class="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--adm-card)] px-3 text-xs font-medium text-[var(--adm-text)] hover:bg-[#a4f14c] hover:text-[#070707] transition-colors cursor-pointer"
+              >
+                <Icon name="ph:pencil-simple-bold" class="h-3 w-3" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                data-del-ev={ev.id}
+                title="Hapus momen"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] cursor-pointer"
+              >
+                <Icon name="ph:trash-bold" class="h-3.5 w-3.5" />
+              </button>
+            </div>
           </article>
         ))}
       </div>
@@ -93,15 +162,100 @@ const catTone: Record<string, string> = {
 
   <script>
     const form = document.getElementById('ev-form') as HTMLFormElement;
+    const formTitle = document.getElementById('ev-form-title')!;
+    const cancelEditBtn = document.getElementById('ev-cancel-edit')!;
+    const submitBtn = document.getElementById('ev-submit-btn')!;
+    const idInput = document.getElementById('ev-id') as HTMLInputElement;
+    const photoUrlInput = document.getElementById('ev-photo-url') as HTMLInputElement;
+    const photoInput = document.getElementById('ev-photo-input') as HTMLInputElement;
+    const photoPreview = document.getElementById('ev-photo-preview')!;
+    const photoImg = document.getElementById('ev-photo-img') as HTMLImageElement;
+    const removePhotoBtn = document.getElementById('ev-remove-photo')!;
     const errEl = document.getElementById('ev-err')!;
-    form?.addEventListener('submit', async (e) => {
+
+    function setPreview(url: string) {
+      photoUrlInput.value = url;
+      if (url) {
+        photoImg.src = url;
+        photoPreview.classList.remove('hidden');
+      } else {
+        photoImg.src = '';
+        photoPreview.classList.add('hidden');
+      }
+    }
+
+    function resetForm() {
+      form.reset();
+      idInput.value = '';
+      setPreview('');
+      document.querySelectorAll<HTMLInputElement>('.ev-member-check').forEach((c) => { c.checked = false; });
+      formTitle.textContent = 'Catat Momen Baru';
+      submitBtn.textContent = 'Simpan Momen';
+      cancelEditBtn.classList.add('hidden');
+      errEl.classList.add('hidden');
+    }
+
+    cancelEditBtn.addEventListener('click', resetForm);
+    removePhotoBtn.addEventListener('click', () => {
+      setPreview('');
+      photoInput.value = '';
+    });
+
+    photoInput.addEventListener('change', async () => {
+      const file = photoInput.files?.[0];
+      if (!file) return;
+      errEl.classList.add('hidden');
+      const fd = new FormData();
+      fd.append('photo', file);
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Gagal mengunggah foto.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      setPreview(data.url);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-edit-ev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ev = JSON.parse(btn.dataset.editEv || '{}');
+        idInput.value = ev.id || '';
+        (document.getElementById('ev-title') as HTMLInputElement).value = ev.title || '';
+        (document.getElementById('ev-date') as HTMLInputElement).value = ev.event_date || '';
+        (document.getElementById('ev-cat') as HTMLSelectElement).value = ev.category || 'reuni';
+        (document.getElementById('ev-loc') as HTMLInputElement).value = ev.location || '';
+        (document.getElementById('ev-desc') as HTMLTextAreaElement).value = ev.description || '';
+        setPreview(ev.photo_url || '');
+        const linked = new Set<string>(ev.member_ids || []);
+        document.querySelectorAll<HTMLInputElement>('.ev-member-check').forEach((c) => {
+          c.checked = linked.has(c.value);
+        });
+        formTitle.textContent = 'Edit Momen';
+        submitBtn.textContent = 'Simpan Perubahan';
+        cancelEditBtn.classList.remove('hidden');
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.classList.add('hidden');
-      const fd = new FormData(form);
-      const res = await fetch('/api/admin/events', {
-        method: 'POST',
+      const id = idInput.value.trim();
+      const member_ids = Array.from(document.querySelectorAll<HTMLInputElement>('.ev-member-check:checked')).map((c) => c.value);
+      const payload = {
+        title: (document.getElementById('ev-title') as HTMLInputElement).value,
+        event_date: (document.getElementById('ev-date') as HTMLInputElement).value,
+        category: (document.getElementById('ev-cat') as HTMLSelectElement).value,
+        location: (document.getElementById('ev-loc') as HTMLInputElement).value,
+        description: (document.getElementById('ev-desc') as HTMLTextAreaElement).value,
+        photo_url: photoUrlInput.value,
+        member_ids,
+      };
+      const res = await fetch(id ? `/api/admin/events/${encodeURIComponent(id)}` : '/api/admin/events', {
+        method: id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...Object.fromEntries(fd.entries()), member_ids: [] }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
