@@ -9,17 +9,62 @@ interface Props {
 
 const { node } = Astro.props;
 const p = node.primary;
+
+// Split spouses around the head of family when there are 2+ spouses so the head sits in the center
+const indexedSpouses = node.spouses.map((s, idx) => ({ ...s, index: idx + 1 }));
+const hasMultiple = indexedSpouses.length >= 2;
+const leftCount = hasMultiple ? Math.floor(indexedSpouses.length / 2) : 0;
+const leftSpouses = indexedSpouses.slice(0, leftCount);
+const rightSpouses = indexedSpouses.slice(leftCount);
 ---
 
 <li>
   <div class="couple-join flex items-center justify-center gap-0">
+    <!-- Left spouses (when 2+ spouses) -->
+    {leftSpouses.map(({ member: s, index }) => (
+      <div class="flex items-center">
+        <button
+          type="button"
+          data-member-id={s.id}
+          data-member-name={s.full_name.toLowerCase()}
+          data-member-nick={(s.nickname || '').toLowerCase()}
+          data-member-branch={(s.branch_name || 'induk').toLowerCase()}
+          class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        >
+          <Avatar
+            name={s.full_name}
+            gender={s.gender}
+            photoUrl={s.photo_url}
+            size="md"
+            alive={s.is_alive === 1}
+          />
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
+              {s.gender === 'P' ? `Istri ${index}` : `Pasangan ${index}`}
+            </div>
+            <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
+              {s.nickname || s.full_name}
+            </div>
+            <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
+              {formatLifeYears(s)}
+            </div>
+          </div>
+        </button>
+        <span class="couple-join-line" aria-hidden="true"></span>
+      </div>
+    ))}
+
+    <!-- Primary / Head of Family Card (centered when 2+ spouses) -->
     <button
       type="button"
       data-member-id={p.id}
       data-member-name={p.full_name.toLowerCase()}
       data-member-nick={(p.nickname || '').toLowerCase()}
       data-member-branch={(p.branch_name || 'induk').toLowerCase()}
-      class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      class:list={[
+        'tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 min-w-[178px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+        hasMultiple && 'ring-1 ring-[var(--accent)]/45 shadow-[var(--shadow-float)]',
+      ]}
     >
       <Avatar
         name={p.full_name}
@@ -29,7 +74,12 @@ const p = node.primary;
         alive={p.is_alive === 1}
       />
       <div class="min-w-0 flex-1">
-        <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
+        {hasMultiple && (
+          <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
+            Kepala Keluarga
+          </div>
+        )}
+        <div class="truncate max-w-[128px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
           {p.nickname || p.full_name}
         </div>
         <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
@@ -41,7 +91,8 @@ const p = node.primary;
       </div>
     </button>
 
-    {node.spouses.map(({ member: s }, idx) => (
+    <!-- Right spouses -->
+    {rightSpouses.map(({ member: s, index }) => (
       <div class="flex items-center">
         <span class="couple-join-line" aria-hidden="true"></span>
         <button
@@ -60,9 +111,9 @@ const p = node.primary;
             alive={s.is_alive === 1}
           />
           <div class="min-w-0 flex-1">
-            {node.spouses.length > 1 && (
+            {hasMultiple && (
               <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
-                {s.gender === 'P' ? `Istri ${idx + 1}` : `Pasangan ${idx + 1}`}
+                {s.gender === 'P' ? `Istri ${index}` : `Pasangan ${index}`}
               </div>
             )}
             <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
