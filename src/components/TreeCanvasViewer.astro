@@ -1,0 +1,449 @@
+---
+import type { FamilyTreeNode, FamilyMember } from '../lib/family';
+import { Icon } from 'astro-icon/components';
+import TreeNodeCanvas from './TreeNodeCanvas.astro';
+
+interface Props {
+  forest: FamilyTreeNode[];
+  members: FamilyMember[];
+}
+
+const { forest, members } = Astro.props;
+const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk').trim())));
+---
+
+<div
+  class="relative w-full h-[calc(100dvh-92px)] min-h-[540px] flex flex-col px-2 sm:px-4 pb-20 sm:pb-4"
+  data-canvas-explorer
+  data-lenis-prevent
+>
+  <!-- Floating Minimal Controls Bar -->
+  <div class="z-20 flex flex-wrap items-center justify-between gap-2 pb-3 pt-1">
+    <div class="seamless-glass flex items-center gap-2 rounded-full pl-3.5 pr-2.5 py-1.5 w-full sm:w-auto sm:min-w-[260px]">
+      <Icon name="ph:magnifying-glass-bold" class="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+      <input
+        type="search"
+        data-canvas-search
+        placeholder="Cari nama atau panggilan..."
+        class="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+      />
+      <span
+        data-canvas-match-count
+        class="hidden rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] whitespace-nowrap tnum"
+      ></span>
+    </div>
+
+    <div class="flex items-center gap-2 ml-auto">
+      {branches.length > 1 && (
+        <div class="seamless-glass hidden md:inline-flex items-center gap-1 rounded-full p-1">
+          <button
+            type="button"
+            data-canvas-branch="all"
+            data-selected="true"
+            class="canvas-branch-pill rounded-full px-3 py-1 text-xs font-medium bg-[var(--surface)] text-[var(--text-primary)] shadow-sm transition-all cursor-pointer whitespace-nowrap"
+          >
+            Semua
+          </button>
+          {branches.slice(0, 4).map((b) => (
+            <button
+              type="button"
+              data-canvas-branch={b.toLowerCase()}
+              data-selected="false"
+              class="canvas-branch-pill rounded-full px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
+            >
+              {b.replace(/^Cabang\s+/i, '')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div class="seamless-glass inline-flex items-center gap-0.5 rounded-full p-1">
+        <button
+          type="button"
+          data-zoom-out
+          title="Perkecil"
+          aria-label="Perkecil pohon"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:minus-bold" class="h-3.5 w-3.5" />
+        </button>
+        <span data-zoom-label class="min-w-[44px] text-center text-xs font-medium text-[var(--text-secondary)] tnum">
+          100%
+        </span>
+        <button
+          type="button"
+          data-zoom-in
+          title="Perbesar"
+          aria-label="Perbesar pohon"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:plus-bold" class="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          data-zoom-reset
+          title="Pusatkan pohon"
+          aria-label="Pusatkan ulang tampilan"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:crosshair-bold" class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Viewport Interactive Pan & Zoom Tree Canvas -->
+  <div
+    data-canvas-viewport
+    class="relative flex-1 overflow-hidden rounded-[32px] bg-[var(--surface-soft)]/55 cursor-grab active:cursor-grabbing select-none"
+    style="touch-action: none;"
+  >
+    <div
+      data-canvas-stage
+      class="inline-flex min-w-full justify-center px-10 py-10 origin-top-left"
+    >
+      {forest.length > 0 ? (
+        <div class="flex flex-col items-center gap-14">
+          {forest.map((rootNode) => (
+            <ul class="tree-root">
+              <TreeNodeCanvas node={rootNode} />
+            </ul>
+          ))}
+        </div>
+      ) : (
+        <div class="py-20 text-center text-[var(--text-muted)]">
+          <p class="text-base font-medium text-[var(--text-primary)]">Belum ada data silsilah</p>
+        </div>
+      )}
+    </div>
+
+    <div class="pointer-events-none absolute bottom-3 left-4 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] bg-[var(--surface)]/75 backdrop-blur-sm rounded-full px-3 py-1">
+      <Icon name="ph:hand-grabbing-bold" class="h-3.5 w-3.5" />
+      <span>Geser / cubit untuk zoom, klik anggota untuk profil</span>
+    </div>
+  </div>
+
+  <!-- Zero-flash Slide-Over Member Quick View Drawer -->
+  <div
+    data-canvas-drawer-backdrop
+    style="display: none;"
+    class="fixed inset-0 z-50 hidden bg-black/30 backdrop-blur-[2px] opacity-0 transition-opacity duration-200"
+  ></div>
+  <aside
+    data-canvas-drawer
+    aria-label="Detail anggota keluarga"
+    aria-hidden="true"
+    style="display: none;"
+    data-lenis-prevent
+    class="seamless-surface fixed inset-y-0 right-0 z-50 hidden w-full max-w-sm flex-col translate-x-full transition-transform duration-300 ease-out overflow-y-auto"
+  >
+    <div class="flex items-center justify-between p-5 pb-2">
+      <span class="text-xs font-medium text-[var(--text-muted)]">Profil Anggota</span>
+      <button
+        type="button"
+        data-canvas-drawer-close
+        aria-label="Tutup panel"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+      >
+        <Icon name="ph:x-bold" class="h-4 w-4" />
+      </button>
+    </div>
+    <div data-canvas-drawer-body class="flex-1 px-6 pb-8"></div>
+  </aside>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-canvas-explorer]').forEach((root) => {
+    const viewport = root.querySelector<HTMLElement>('[data-canvas-viewport]');
+    const stage = root.querySelector<HTMLElement>('[data-canvas-stage]');
+    const zoomLabel = root.querySelector<HTMLElement>('[data-zoom-label]');
+    const btnIn = root.querySelector<HTMLButtonElement>('[data-zoom-in]');
+    const btnOut = root.querySelector<HTMLButtonElement>('[data-zoom-out]');
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-zoom-reset]');
+    const searchInput = root.querySelector<HTMLInputElement>('[data-canvas-search]');
+    const matchCountEl = root.querySelector<HTMLElement>('[data-canvas-match-count]');
+    const branchPills = root.querySelectorAll<HTMLButtonElement>('[data-canvas-branch]');
+    const drawer = root.querySelector<HTMLElement>('[data-canvas-drawer]');
+    const backdrop = root.querySelector<HTMLElement>('[data-canvas-drawer-backdrop]');
+    const drawerBody = root.querySelector<HTMLElement>('[data-canvas-drawer-body]');
+    const drawerClose = root.querySelector<HTMLButtonElement>('[data-canvas-drawer-close]');
+
+    if (!viewport || !stage) return;
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    const pointers = new Map<number, { x: number; y: number }>();
+    let moved = false;
+    let lastPinchDist = 0;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let originTx = 0;
+    let originTy = 0;
+
+    function clampScale(s: number) {
+      return Math.min(2.0, Math.max(0.28, Number(s.toFixed(2))));
+    }
+
+    function render(animate = true) {
+      if (!stage) return;
+      stage.style.transition = animate ? 'transform 200ms cubic-bezier(0.22,1,0.36,1)' : 'none';
+      stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitCenter() {
+      if (!viewport || !stage) return;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const sw = stage.scrollWidth;
+      const sh = stage.scrollHeight;
+      if (sw === 0 || vw === 0) return;
+      const sx = (vw - 32) / sw;
+      const sy = (vh - 48) / Math.max(1, sh);
+      scale = clampScale(Math.min(1, sx, sy));
+      tx = Math.round((vw - sw * scale) / 2);
+      ty = Math.max(12, Math.round((vh - sh * scale) / 2));
+      render(false);
+    }
+
+    requestAnimationFrame(() => requestAnimationFrame(fitCenter));
+    window.addEventListener('resize', () => fitCenter());
+
+    function zoomBy(delta: number) {
+      if (!viewport) return;
+      const cx = viewport.clientWidth / 2;
+      const cy = viewport.clientHeight / 2;
+      const next = clampScale(scale + delta);
+      const ratio = next / scale;
+      tx = cx - (cx - tx) * ratio;
+      ty = cy - (cy - ty) * ratio;
+      scale = next;
+      render(true);
+    }
+
+    btnIn?.addEventListener('click', () => zoomBy(0.18));
+    btnOut?.addEventListener('click', () => zoomBy(-0.18));
+    btnReset?.addEventListener('click', fitCenter);
+
+    viewport.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        if (e.ctrlKey || e.metaKey) {
+          const rect = viewport.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const next = clampScale(scale + (e.deltaY < 0 ? 0.1 : -0.1));
+          const ratio = next / scale;
+          tx = mx - (mx - tx) * ratio;
+          ty = my - (my - ty) * ratio;
+          scale = next;
+          render(false);
+        } else {
+          tx -= e.deltaX;
+          ty -= e.deltaY;
+          render(false);
+        }
+      },
+      { passive: false },
+    );
+
+    // Pointer drag + two-finger pinch zoom
+    viewport.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      viewport.setPointerCapture(e.pointerId);
+      if (pointers.size === 1) {
+        moved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        originTx = tx;
+        originTy = ty;
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      }
+    });
+
+    viewport.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        tx = originTx + dx;
+        ty = originTy + dy;
+        render(false);
+      } else if (pointers.size === 2) {
+        moved = true;
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 0) {
+          const factor = dist / lastPinchDist;
+          const rect = viewport.getBoundingClientRect();
+          const mx = (pts[0].x + pts[1].x) / 2 - rect.left;
+          const my = (pts[0].y + pts[1].y) / 2 - rect.top;
+          const next = clampScale(scale * factor);
+          const ratio = next / scale;
+          tx = mx - (mx - tx) * ratio;
+          ty = my - (my - ty) * ratio;
+          scale = next;
+          render(false);
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    const release = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) lastPinchDist = 0;
+    };
+    viewport.addEventListener('pointerup', release);
+    viewport.addEventListener('pointercancel', release);
+
+    // Search & Branch highlight
+    const allNodeBtns = root.querySelectorAll<HTMLButtonElement>('[data-member-id]');
+    function applyFilters() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const activeBranchBtn = root.querySelector<HTMLButtonElement>('.canvas-branch-pill[data-selected="true"]');
+      const branch = activeBranchBtn?.dataset.canvasBranch || 'all';
+      let matchCount = 0;
+
+      allNodeBtns.forEach((btn) => {
+        const name = btn.dataset.memberName || '';
+        const nick = btn.dataset.memberNick || '';
+        const b = btn.dataset.memberBranch || 'induk';
+        const matchQ = !q || name.includes(q) || nick.includes(q);
+        const matchB = branch === 'all' || b === branch || b === 'induk';
+        btn.classList.toggle('is-match', Boolean(q && matchQ && matchB));
+        btn.style.opacity = matchQ && matchB ? '1' : '0.24';
+        if (q && matchQ && matchB) matchCount++;
+      });
+
+      if (matchCountEl) {
+        if (q) {
+          matchCountEl.textContent = `${matchCount} cocok`;
+          matchCountEl.classList.remove('hidden');
+        } else {
+          matchCountEl.classList.add('hidden');
+        }
+      }
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+    branchPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        branchPills.forEach((p) => {
+          p.dataset.selected = 'false';
+          p.classList.remove('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+          p.classList.add('text-[var(--text-secondary)]');
+        });
+        pill.dataset.selected = 'true';
+        pill.classList.add('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+        pill.classList.remove('text-[var(--text-secondary)]');
+        applyFilters();
+      });
+    });
+
+    // Zero-flash Quick Member Drawer
+    let closeTimer: number | undefined;
+    function closeDrawer() {
+      if (!drawer || !backdrop) return;
+      drawer.classList.add('translate-x-full');
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop.classList.add('opacity-0');
+      window.clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.style.display = 'none';
+        drawer.classList.add('hidden');
+        drawer.style.display = 'none';
+      }, 240);
+    }
+
+    function esc(str: string | null | undefined): string {
+      return (str || '').replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c),
+      );
+    }
+
+    async function openDrawer(id: string) {
+      if (!drawer || !backdrop || !drawerBody) return;
+      window.clearTimeout(closeTimer);
+      backdrop.style.display = 'block';
+      drawer.style.display = 'flex';
+      backdrop.classList.remove('hidden');
+      drawer.classList.remove('hidden');
+      drawer.setAttribute('aria-hidden', 'false');
+      void drawer.offsetWidth;
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+
+      drawerBody.innerHTML = `<div class="py-12 space-y-4 animate-pulse">
+        <div class="mx-auto h-20 w-20 rounded-full bg-[var(--surface-muted)]"></div>
+        <div class="mx-auto h-5 w-40 rounded-full bg-[var(--surface-muted)]"></div>
+      </div>`;
+
+      try {
+        const res = await fetch(`/api/members/${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error('err');
+        const data = await res.json();
+        const m = data.member;
+        const initials = (m.full_name || '?')
+          .replace(/\b(H\.|Hj\.|Ir\.|Dr\.|Drs\.|Raden|Prof\.)\s*/gi, '')
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w: string) => w[0]?.toUpperCase() || '')
+          .join('');
+        const avatarHtml = m.photo_url
+          ? `<img src="${esc(m.photo_url)}" alt="${esc(m.full_name)}" class="h-20 w-20 rounded-full object-cover mx-auto" />`
+          : `<div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full text-xl font-bold ${
+              m.gender === 'L'
+                ? 'bg-[#e1f1d6] text-[#336617] dark:bg-[#23321b] dark:text-[#b4f26e]'
+                : 'bg-[#e4effa] text-[#285380] dark:bg-[#1b2733] dark:text-[#9ccbff]'
+            }">${esc(initials)}</div>`;
+
+        drawerBody.innerHTML = `
+          <div class="text-center pt-2">
+            ${avatarHtml}
+            <h3 class="mt-4 text-xl font-bold tracking-tight text-[var(--text-primary)]">${esc(m.full_name)}</h3>
+            <p class="mt-1 text-sm text-[var(--text-secondary)]">Generasi ${esc(String(m.generation))} &middot; ${esc(m.branch_name || 'Induk')}</p>
+          </div>
+          <div class="mt-6 rounded-2xl bg-[var(--surface-muted)]/60 p-4 space-y-2.5 text-sm">
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Lahir</span><span class="font-medium text-right tnum">${esc(m.birth_date || '-')}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Domisili</span><span class="font-medium text-right">${esc(m.current_city || '-')}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Profesi</span><span class="font-medium text-right">${esc(m.occupation || '-')}</span></div>
+          </div>
+          ${m.bio ? `<p class="mt-5 text-sm leading-relaxed text-[var(--text-secondary)]">${esc(m.bio)}</p>` : ''}
+          <div class="mt-7">
+            <a href="/anggota/${encodeURIComponent(m.id)}"
+               class="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[var(--accent-ink)] hover:opacity-92 transition-opacity">
+              Lihat Profil Lengkap
+            </a>
+          </div>
+        `;
+      } catch {
+        drawerBody.innerHTML = `<p class="py-10 text-center text-sm text-[var(--text-muted)]">Gagal memuat profil anggota.</p>`;
+      }
+    }
+
+    allNodeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (moved) return;
+        const id = btn.dataset.memberId;
+        if (id) openDrawer(id);
+      });
+    });
+
+    drawerClose?.addEventListener('click', closeDrawer);
+    backdrop?.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+  });
+</script>

@@ -70,7 +70,7 @@ const {
           <a
             href={activeNav === 'beranda' ? '#pohon' : '/#pohon'}
             data-nav-pill="pohon"
-            data-active={activeNav === 'silsilah' ? 'true' : 'false'}
+            data-active="false"
             class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
           >
             Pohon Silsilah
@@ -82,6 +82,14 @@ const {
             class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
           >
             Linimasa
+          </a>
+          <a
+            href="/silsilah"
+            data-nav-pill="full"
+            data-active={activeNav === 'silsilah' ? 'true' : 'false'}
+            class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
+          >
+            Mode Full
           </a>
         </div>
 
@@ -110,10 +118,11 @@ const {
             <BrandLogo markOnly />
             <span>famgath &middot; {familyName}</span>
           </div>
-          <div class="flex items-center gap-5">
+          <div class="flex flex-wrap items-center justify-center gap-5">
             <a href={activeNav === 'beranda' ? '#top' : '/'} class="hover:text-[var(--text-primary)] transition-colors">Beranda</a>
             <a href={activeNav === 'beranda' ? '#pohon' : '/#pohon'} class="hover:text-[var(--text-primary)] transition-colors">Pohon Silsilah</a>
             <a href={activeNav === 'beranda' ? '#cerita' : '/#cerita'} class="hover:text-[var(--text-primary)] transition-colors">Linimasa</a>
+            <a href="/silsilah" class="hover:text-[var(--text-primary)] transition-colors">Mode Full</a>
             <a href="/admin" class="hover:text-[var(--text-primary)] transition-colors">Kelola (Admin)</a>
           </div>
         </div>
@@ -127,7 +136,7 @@ const {
           href={activeNav === 'beranda' ? '#top' : '/'}
           data-mobile-nav-pill="beranda"
           data-active={activeNav === 'beranda' ? 'true' : 'false'}
-          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium"
         >
           <Icon name="ph:house-bold" class="h-4 w-4" />
           <span>Beranda</span>
@@ -135,20 +144,29 @@ const {
         <a
           href={activeNav === 'beranda' ? '#pohon' : '/#pohon'}
           data-mobile-nav-pill="pohon"
-          data-active={activeNav === 'silsilah' ? 'true' : 'false'}
-          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
+          data-active="false"
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium"
         >
-          <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
-          <span>Silsilah</span>
+          <Icon name="ph:list-dashes-bold" class="h-4 w-4" />
+          <span>Pohon</span>
         </a>
         <a
           href={activeNav === 'beranda' ? '#cerita' : '/#cerita'}
           data-mobile-nav-pill="linimasa"
           data-active="false"
-          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium"
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium"
         >
           <Icon name="ph:clock-counter-clockwise-bold" class="h-4 w-4" />
           <span>Linimasa</span>
+        </a>
+        <a
+          href="/silsilah"
+          data-mobile-nav-pill="full"
+          data-active={activeNav === 'silsilah' ? 'true' : 'false'}
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium"
+        >
+          <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
+          <span>Full</span>
         </a>
       </div>
     </div>
