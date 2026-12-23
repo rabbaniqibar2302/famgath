@@ -16,123 +16,174 @@ const hasMultiple = indexedSpouses.length >= 2;
 const leftCount = hasMultiple ? Math.floor(indexedSpouses.length / 2) : 0;
 const leftSpouses = indexedSpouses.slice(0, leftCount);
 const rightSpouses = indexedSpouses.slice(leftCount);
+
+// Build ordered columns for multi-spouse layout: [left wives..., head of family, right wives...]
+const multiColumns = hasMultiple
+  ? [
+      ...leftSpouses.map((s) => ({
+        kind: 'spouse' as const,
+        member: s.member,
+        badge: s.member.gender === 'P' ? `Istri ${s.index}` : `Pasangan ${s.index}`,
+        children: node.spouseChildren?.[s.member.id] ?? [],
+      })),
+      {
+        kind: 'head' as const,
+        member: p,
+        badge: 'Kepala Keluarga',
+        children: node.unassignedChildren ?? [],
+      },
+      ...rightSpouses.map((s) => ({
+        kind: 'spouse' as const,
+        member: s.member,
+        badge: s.member.gender === 'P' ? `Istri ${s.index}` : `Pasangan ${s.index}`,
+        children: node.spouseChildren?.[s.member.id] ?? [],
+      })),
+    ]
+  : [];
 ---
 
 <li>
-  <div class="couple-join flex items-center justify-center gap-0">
-    <!-- Left spouses (when 2+ spouses) -->
-    {leftSpouses.map(({ member: s, index }) => (
-      <div class="flex items-center">
-        <button
-          type="button"
-          data-member-id={s.id}
-          data-member-name={s.full_name.toLowerCase()}
-          data-member-nick={(s.nickname || '').toLowerCase()}
-          data-member-branch={(s.branch_name || 'induk').toLowerCase()}
-          class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        >
-          <Avatar
-            name={s.full_name}
-            gender={s.gender}
-            photoUrl={s.photo_url}
-            size="md"
-            alive={s.is_alive === 1}
-          />
-          <div class="min-w-0 flex-1">
-            <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
-              {s.gender === 'P' ? `Istri ${index}` : `Pasangan ${index}`}
-            </div>
-            <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
-              {s.nickname || s.full_name}
-            </div>
-            <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
-              {formatLifeYears(s)}
-            </div>
-          </div>
-        </button>
-        <span class="couple-join-line" aria-hidden="true"></span>
-      </div>
-    ))}
+  {hasMultiple ? (
+    <!-- Multi-spouse layout: Kepala Keluarga centered, each wife's children drop directly under her card -->
+    <div class="multi-spouse-row flex items-start justify-center">
+      {multiColumns.map((col, colIdx) => {
+        const isFirst = colIdx === 0;
+        const isLast = colIdx === multiColumns.length - 1;
+        const isHead = col.kind === 'head';
+        return (
+          <div class="flex flex-col items-center">
+            <!-- Top card slot with seamless unbroken marriage connector stretching across variable column widths -->
+            <div class="flex w-full items-center min-h-[76px]">
+              <span
+                class:list={[
+                  'h-[1.5px] flex-1 min-w-[14px]',
+                  !isFirst ? 'bg-[var(--line-tree)]' : 'bg-transparent',
+                ]}
+                aria-hidden="true"
+              ></span>
 
-    <!-- Primary / Head of Family Card (centered when 2+ spouses) -->
-    <button
-      type="button"
-      data-member-id={p.id}
-      data-member-name={p.full_name.toLowerCase()}
-      data-member-nick={(p.nickname || '').toLowerCase()}
-      data-member-branch={(p.branch_name || 'induk').toLowerCase()}
-      class:list={[
-        'tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 min-w-[178px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
-        hasMultiple && 'ring-1 ring-[var(--accent)]/45 shadow-[var(--shadow-float)]',
-      ]}
-    >
-      <Avatar
-        name={p.full_name}
-        gender={p.gender}
-        photoUrl={p.photo_url}
-        size="md"
-        alive={p.is_alive === 1}
-      />
-      <div class="min-w-0 flex-1">
-        {hasMultiple && (
-          <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
-            Kepala Keluarga
-          </div>
-        )}
-        <div class="truncate max-w-[128px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
-          {p.nickname || p.full_name}
-        </div>
-        <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
-          {formatLifeYears(p)}
-          {node.fromSpouseName && (
-            <span class="ml-1 text-[var(--accent)]">&middot; {node.fromSpouseName}</span>
-          )}
-        </div>
-      </div>
-    </button>
+              <button
+                type="button"
+                data-member-id={col.member.id}
+                data-member-name={col.member.full_name.toLowerCase()}
+                data-member-nick={(col.member.nickname || '').toLowerCase()}
+                data-member-branch={(col.member.branch_name || 'induk').toLowerCase()}
+                class:list={[
+                  'tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 min-w-[174px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] shrink-0',
+                  isHead && 'ring-1 ring-[var(--accent)]/45 shadow-[var(--shadow-float)]',
+                ]}
+              >
+                <Avatar
+                  name={col.member.full_name}
+                  gender={col.member.gender}
+                  photoUrl={col.member.photo_url}
+                  size="md"
+                  alive={col.member.is_alive === 1}
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
+                    {col.badge}
+                  </div>
+                  <div class="truncate max-w-[126px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
+                    {col.member.nickname || col.member.full_name}
+                  </div>
+                  <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
+                    {formatLifeYears(col.member)}
+                    {isHead && node.fromSpouseName && (
+                      <span class="ml-1 text-[var(--accent)]">&middot; {node.fromSpouseName}</span>
+                    )}
+                  </div>
+                </div>
+              </button>
 
-    <!-- Right spouses -->
-    {rightSpouses.map(({ member: s, index }) => (
-      <div class="flex items-center">
-        <span class="couple-join-line" aria-hidden="true"></span>
-        <button
-          type="button"
-          data-member-id={s.id}
-          data-member-name={s.full_name.toLowerCase()}
-          data-member-nick={(s.nickname || '').toLowerCase()}
-          data-member-branch={(s.branch_name || 'induk').toLowerCase()}
-          class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        >
-          <Avatar
-            name={s.full_name}
-            gender={s.gender}
-            photoUrl={s.photo_url}
-            size="md"
-            alive={s.is_alive === 1}
-          />
-          <div class="min-w-0 flex-1">
-            {hasMultiple && (
-              <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
-                {s.gender === 'P' ? `Istri ${index}` : `Pasangan ${index}`}
-              </div>
+              <span
+                class:list={[
+                  'h-[1.5px] flex-1 min-w-[14px]',
+                  !isLast ? 'bg-[var(--line-tree)]' : 'bg-transparent',
+                ]}
+                aria-hidden="true"
+              ></span>
+            </div>
+
+            <!-- Children born to this specific wife (or unassigned under Head) drop directly below her card -->
+            {col.children.length > 0 && (
+              <ul class="spouse-sub-children">
+                {col.children.map((child) => (
+                  <Astro.self node={child} />
+                ))}
+              </ul>
             )}
+          </div>
+        );
+      })}
+    </div>
+  ) : (
+    <!-- Standard single couple (or single person): children drop from the exact center -->
+    <>
+      <div class="couple-join flex items-center justify-center gap-0">
+        <button
+          type="button"
+          data-member-id={p.id}
+          data-member-name={p.full_name.toLowerCase()}
+          data-member-nick={(p.nickname || '').toLowerCase()}
+          data-member-branch={(p.branch_name || 'induk').toLowerCase()}
+          class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+        >
+          <Avatar
+            name={p.full_name}
+            gender={p.gender}
+            photoUrl={p.photo_url}
+            size="md"
+            alive={p.is_alive === 1}
+          />
+          <div class="min-w-0 flex-1">
             <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
-              {s.nickname || s.full_name}
+              {p.nickname || p.full_name}
             </div>
             <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
-              {formatLifeYears(s)}
+              {formatLifeYears(p)}
             </div>
           </div>
         </button>
-      </div>
-    ))}
-  </div>
 
-  {node.children.length > 0 && (
-    <ul>
-      {node.children.map((child) => (
-        <Astro.self node={child} />
-      ))}
-    </ul>
+        {node.spouses.map(({ member: s }) => (
+          <div class="flex items-center">
+            <span class="couple-join-line" aria-hidden="true"></span>
+            <button
+              type="button"
+              data-member-id={s.id}
+              data-member-name={s.full_name.toLowerCase()}
+              data-member-nick={(s.nickname || '').toLowerCase()}
+              data-member-branch={(s.branch_name || 'induk').toLowerCase()}
+              class="tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl px-3 py-2.5 min-w-[172px] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <Avatar
+                name={s.full_name}
+                gender={s.gender}
+                photoUrl={s.photo_url}
+                size="md"
+                alive={s.is_alive === 1}
+              />
+              <div class="min-w-0 flex-1">
+                <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
+                  {s.nickname || s.full_name}
+                </div>
+                <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
+                  {formatLifeYears(s)}
+                </div>
+              </div>
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {node.children.length > 0 && (
+        <ul>
+          {node.children.map((child) => (
+            <Astro.self node={child} />
+          ))}
+        </ul>
+      )}
+    </>
   )}
 </li>

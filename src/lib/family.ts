@@ -62,6 +62,10 @@ export interface FamilyTreeNode {
   children: FamilyTreeNode[];
   /** When primary has multiple spouses, label indicating which other parent (mother/father) this child belongs to */
   fromSpouseName?: string | null;
+  /** When primary has 2+ spouses, children grouped directly underneath each spouse */
+  spouseChildren?: Record<string, FamilyTreeNode[]>;
+  /** Children attached only to primary without a matching spouse parent */
+  unassignedChildren?: FamilyTreeNode[];
 }
 
 export interface FamilyStats {
@@ -336,19 +340,42 @@ export function buildFamilyForest(
 
     const hasMultipleSpouses = spouses.length > 1;
     const children: FamilyTreeNode[] = [];
+    const spouseChildren: Record<string, FamilyTreeNode[]> = {};
+    const unassignedChildren: FamilyTreeNode[] = [];
+
+    if (hasMultipleSpouses) {
+      for (const s of spouses) spouseChildren[s.member.id] = [];
+    }
+
     for (const cid of sortedChildIds) {
       let label: string | null = null;
+      let matchedSpouseId: string | null = null;
       if (hasMultipleSpouses) {
         const matchedSpouse = spouses.find((s) => (childIdsOf.get(s.member.id) || new Set()).has(cid));
         if (matchedSpouse) {
+          matchedSpouseId = matchedSpouse.member.id;
           label = matchedSpouse.member.nickname || matchedSpouse.member.full_name;
         }
       }
       const node = buildNode(cid, label);
-      if (node) children.push(node);
+      if (node) {
+        children.push(node);
+        if (hasMultipleSpouses) {
+          if (matchedSpouseId) spouseChildren[matchedSpouseId].push(node);
+          else unassignedChildren.push(node);
+        }
+      }
     }
 
-    return { id: memberId, primary, spouses, children, fromSpouseName: fromSpouseName ?? null };
+    return {
+      id: memberId,
+      primary,
+      spouses,
+      children,
+      fromSpouseName: fromSpouseName ?? null,
+      spouseChildren: hasMultipleSpouses ? spouseChildren : undefined,
+      unassignedChildren: hasMultipleSpouses ? unassignedChildren : undefined,
+    };
   }
 
   const forest: FamilyTreeNode[] = [];

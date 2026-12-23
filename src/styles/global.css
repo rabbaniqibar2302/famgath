@@ -297,6 +297,25 @@ body {
   pointer-events: none;
 }
 
+/* Children dropping directly beneath an individual wife in a multi-spouse row */
+.spouse-sub-children {
+  padding-top: 26px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+/* Single child needs full vertical stem straight from mother's card to child's card */
+.spouse-sub-children > li:only-child {
+  padding-top: 0;
+}
+
+/* Ensure padding between sibling subtrees inside multi-spouse columns */
+.multi-spouse-row > div {
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .tree-root > li::before,
 .tree-root > li::after {
   display: none !important;
