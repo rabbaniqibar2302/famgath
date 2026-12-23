@@ -131,119 +131,89 @@ body {
   }
 }
 
-/* Tree connector geometry (pure CSS, ultra light, hairline seamless) */
-.tree-root,
-.tree-root ul {
-  display: flex;
-  justify-content: center;
-  position: relative;
-  padding-top: 26px;
+/* Collapsible Vertical Dropdown Tree (mobile-friendly, natural page scroll) */
+.dtree-root,
+.dtree-children {
   list-style: none;
   margin: 0;
-  padding-left: 0;
+  padding: 0;
 }
 
-.tree-root > li {
-  padding-top: 0;
-}
-
-.tree-root li {
+.dtree-children {
+  position: relative;
+  margin-left: 16px;
+  padding-left: 16px;
+  padding-top: 8px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  position: relative;
-  padding: 26px 12px 0 12px;
+  gap: 8px;
 }
 
-.tree-root > li {
-  padding-top: 0;
+@media (min-width: 640px) {
+  .dtree-children {
+    margin-left: 24px;
+    padding-left: 22px;
+  }
 }
 
-/* Horizontal sibling bar */
-.tree-root li::before,
-.tree-root li::after {
+/* Soft vertical hairline trunk */
+.dtree-children::before {
   content: "";
   position: absolute;
   top: 0;
-  right: 50%;
-  width: 50%;
-  height: 26px;
-  border-top: 1.5px solid var(--line-tree);
-  pointer-events: none;
+  bottom: 22px;
+  left: 0;
+  width: 1.5px;
+  background-color: var(--line-tree);
+  border-radius: 99px;
 }
 
-.tree-root li::after {
-  right: auto;
-  left: 50%;
-  border-left: 1.5px solid var(--line-tree);
-}
-
-.tree-root li:only-child::after,
-.tree-root li:only-child::before {
-  display: none;
-}
-
-.tree-root li:only-child {
-  padding-top: 0;
-}
-
-.tree-root li:first-child::before,
-.tree-root li:last-child::after {
-  border: 0 none;
-}
-
-.tree-root li:last-child::before {
-  border-right: 1.5px solid var(--line-tree);
-  border-radius: 0 10px 0 0;
-}
-
-.tree-root li:first-child::after {
-  border-radius: 10px 0 0 0;
-}
-
-/* Single vertical stem down from parent */
-.tree-root ul::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 0;
-  height: 26px;
-  border-left: 1.5px solid var(--line-tree);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.tree-root > li::before,
-.tree-root > li::after {
-  display: none !important;
-}
-
-/* Spouse horizontal joiner */
-.couple-join {
+.dtree-item {
   position: relative;
 }
 
-.couple-join-line {
-  width: 18px;
+/* Horizontal branch tick connecting trunk to child card */
+.dtree-children > .dtree-item::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  left: -16px;
+  width: 16px;
   height: 1.5px;
   background-color: var(--line-tree);
-  flex-shrink: 0;
 }
 
-/* Node highlight pulse when found via search */
-.tree-node-card {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, box-shadow 220ms ease;
+@media (min-width: 640px) {
+  .dtree-children > .dtree-item::before {
+    left: -22px;
+    width: 22px;
+  }
 }
 
-.tree-node-card:hover {
-  transform: translateY(-3px);
+/* Smooth accordion expand/collapse using CSS grid rows */
+.dtree-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.dtree-panel.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.dtree-panel-inner {
+  overflow: hidden;
+  padding-bottom: 2px;
+}
+
+.dtree-row:hover {
   box-shadow: var(--shadow-float);
 }
 
-.tree-node-card.is-match {
+.dtree-row.is-match {
   box-shadow: 0 0 0 2px var(--accent), var(--shadow-float);
-  transform: scale(1.03);
 }
 
 /* Lenis smooth scroll base */

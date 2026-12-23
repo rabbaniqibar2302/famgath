@@ -9,31 +9,24 @@ interface Props {
   compact?: boolean;
   fullViewport?: boolean;
   showSearch?: boolean;
+  defaultOpenDepth?: number;
 }
 
 const {
   forest,
   members,
-  compact = false,
-  fullViewport = false,
   showSearch = true,
+  defaultOpenDepth = 2,
 } = Astro.props;
 
 const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk').trim())));
 ---
 
-<div
-  class:list={[
-    'tree-explorer relative w-full',
-    fullViewport ? 'h-[calc(100dvh-100px)] min-h-[540px]' : 'min-h-[460px]',
-  ]}
-  data-tree-explorer
-  data-lenis-prevent
->
-  <!-- Floating minimal controls bar (borderless frosted pill) -->
-  <div class="pointer-events-none sticky top-20 z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 mb-3">
+<div class="tree-explorer relative w-full" data-tree-explorer>
+  <!-- Simple top search & branch filter controls (no canvas, natural page scroll) -->
+  <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between mb-5">
     {showSearch && (
-      <div class="seamless-glass pointer-events-auto flex items-center gap-2 rounded-full pl-3.5 pr-2 py-1.5 w-full sm:w-auto sm:min-w-[270px]">
+      <div class="seamless-surface flex items-center gap-2 rounded-full pl-4 pr-3 py-2.5 w-full sm:max-w-xs">
         <Icon name="ph:magnifying-glass-bold" class="h-4 w-4 text-[var(--text-muted)] shrink-0" />
         <input
           type="search"
@@ -48,13 +41,14 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
       </div>
     )}
 
-    <div class="pointer-events-auto flex items-center gap-1.5 ml-auto">
+    <div class="flex flex-wrap items-center gap-2">
       {branches.length > 1 && (
-        <div class="seamless-glass hidden md:inline-flex items-center gap-1 rounded-full p-1">
+        <div class="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/85 p-1 overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             data-branch-filter="all"
-            class="branch-pill rounded-full px-3 py-1 text-xs font-medium bg-[var(--surface)] text-[var(--text-primary)] shadow-sm transition-all cursor-pointer"
+            data-selected="true"
+            class="branch-pill rounded-full px-3 py-1.5 text-xs font-medium bg-[var(--surface)] text-[var(--text-primary)] shadow-sm transition-all cursor-pointer whitespace-nowrap"
           >
             Semua
           </button>
@@ -62,7 +56,8 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
             <button
               type="button"
               data-branch-filter={b.toLowerCase()}
-              class="branch-pill rounded-full px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
+              data-selected="false"
+              class="branch-pill rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
             >
               {b.replace(/^Cabang\s+/i, '')}
             </button>
@@ -70,77 +65,42 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
         </div>
       )}
 
-      <div class="seamless-glass inline-flex items-center gap-0.5 rounded-full p-1">
+      <div class="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/85 p-1 ml-auto sm:ml-0">
         <button
           type="button"
-          data-zoom-out
-          title="Perkecil"
-          aria-label="Perkecil pohon"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          data-expand-all
+          class="rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
         >
-          <Icon name="ph:minus-bold" class="h-3.5 w-3.5" />
-        </button>
-        <span data-zoom-label class="min-w-[44px] text-center text-xs font-medium text-[var(--text-secondary)] tnum">
-          100%
-        </span>
-        <button
-          type="button"
-          data-zoom-in
-          title="Perbesar"
-          aria-label="Perbesar pohon"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-        >
-          <Icon name="ph:plus-bold" class="h-3.5 w-3.5" />
+          Buka Semua
         </button>
         <button
           type="button"
-          data-zoom-reset
-          title="Pusatkan pohon"
-          aria-label="Pusatkan ulang tampilan"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          data-collapse-all
+          class="rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
         >
-          <Icon name="ph:crosshair-bold" class="h-3.5 w-3.5" />
+          Tutup
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Interactive Pan & Zoom Canvas -->
-  <div
-    data-tree-viewport
-    class:list={[
-      'relative overflow-hidden rounded-[32px] cursor-grab active:cursor-grabbing select-none',
-      fullViewport ? 'h-[calc(100%-64px)] mx-2 sm:mx-4' : 'min-h-[440px] py-10',
-      'bg-[var(--surface-soft)]/55',
-    ]}
-    style="touch-action: none;"
-  >
-    <div
-      data-tree-stage
-      class="inline-flex min-w-full justify-center px-10 py-10 origin-top transition-transform duration-150 ease-out"
-    >
-      {forest.length > 0 ? (
-        <div class="flex flex-col items-center gap-14">
-          {forest.map((rootNode) => (
-            <ul class="tree-root">
-              <TreeNode node={rootNode} compact={compact} />
-            </ul>
-          ))}
-        </div>
-      ) : (
-        <div class="py-20 text-center text-[var(--text-muted)]">
-          <p class="text-base font-medium text-[var(--text-primary)]">Belum ada data silsilah</p>
-          <p class="mt-1 text-sm">Admin dapat menambahkan anggota pertama melalui panel pengelola.</p>
-        </div>
-      )}
+  <!-- Collapsible Dropdown Family Tree List (native vertical scroll, mobile friendly!) -->
+  {forest.length > 0 ? (
+    <ul class="dtree-root space-y-2.5">
+      {forest.map((rootNode) => (
+        <TreeNode node={rootNode} depth={0} defaultOpenDepth={defaultOpenDepth} />
+      ))}
+    </ul>
+  ) : (
+    <div class="seamless-surface rounded-3xl py-16 px-6 text-center text-[var(--text-muted)]">
+      <p class="text-base font-medium text-[var(--text-primary)]">Belum ada data silsilah</p>
+      <p class="mt-1 text-sm">Admin dapat menambahkan anggota pertama melalui panel pengelola.</p>
     </div>
+  )}
 
-    <!-- Subtle hint inside bottom left -->
-    <div class="pointer-events-none absolute bottom-3 left-4 hidden sm:flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-      <Icon name="ph:hand-grabbing-bold" class="h-3.5 w-3.5" />
-      <span>Geser untuk melihat cabang, klik anggota untuk detail</span>
-    </div>
-  </div>
+  <p data-tree-empty class="hidden py-10 text-center text-sm text-[var(--text-muted)]">
+    Tidak ada anggota yang cocok dengan pencarian.
+  </p>
 
   <!-- Seamless Slide-Over Member Quick View Drawer -->
   <div
@@ -164,153 +124,124 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
         <Icon name="ph:x-bold" class="h-4 w-4" />
       </button>
     </div>
-    <div data-drawer-body class="flex-1 px-6 pb-8">
-      <!-- Populated dynamically via /api/members/[id] -->
-    </div>
+    <div data-drawer-body class="flex-1 px-6 pb-8"></div>
   </aside>
 </div>
 
 <script>
-  const explorers = document.querySelectorAll<HTMLElement>('[data-tree-explorer]');
-
-  explorers.forEach((root) => {
-    const viewport = root.querySelector<HTMLElement>('[data-tree-viewport]');
-    const stage = root.querySelector<HTMLElement>('[data-tree-stage]');
-    const zoomLabel = root.querySelector<HTMLElement>('[data-zoom-label]');
-    const btnIn = root.querySelector<HTMLButtonElement>('[data-zoom-in]');
-    const btnOut = root.querySelector<HTMLButtonElement>('[data-zoom-out]');
-    const btnReset = root.querySelector<HTMLButtonElement>('[data-zoom-reset]');
+  document.querySelectorAll<HTMLElement>('[data-tree-explorer]').forEach((root) => {
     const searchInput = root.querySelector<HTMLInputElement>('[data-tree-search]');
     const matchCountEl = root.querySelector<HTMLElement>('[data-tree-match-count]');
+    const emptyEl = root.querySelector<HTMLElement>('[data-tree-empty]');
     const branchPills = root.querySelectorAll<HTMLButtonElement>('[data-branch-filter]');
+    const expandAllBtn = root.querySelector<HTMLButtonElement>('[data-expand-all]');
+    const collapseAllBtn = root.querySelector<HTMLButtonElement>('[data-collapse-all]');
     const drawer = root.querySelector<HTMLElement>('[data-member-drawer]');
     const backdrop = root.querySelector<HTMLElement>('[data-member-drawer-backdrop]');
     const drawerBody = root.querySelector<HTMLElement>('[data-drawer-body]');
     const drawerClose = root.querySelector<HTMLButtonElement>('[data-drawer-close]');
 
-    if (!viewport || !stage) return;
-
-    let scale = 1;
-    let tx = 0;
-    let ty = 0;
-    let isDragging = false;
-    let moved = false;
-    let startX = 0;
-    let startY = 0;
-
-    function fitInitial() {
-      if (!viewport || !stage) return;
-      const vw = viewport.clientWidth;
-      const sw = stage.scrollWidth;
-      if (sw > vw && vw > 0) {
-        scale = Math.max(0.45, Math.min(1, (vw - 32) / sw));
-      } else {
-        scale = 1;
-      }
-      tx = 0;
-      ty = 0;
-      renderTransform(false);
+    function setItemOpen(item: HTMLElement, open: boolean) {
+      const panel = item.querySelector<HTMLElement>(':scope > [data-dtree-panel]');
+      if (!panel) return;
+      panel.classList.toggle('is-open', open);
+      item.querySelectorAll<HTMLButtonElement>(':scope > [data-dtree-row] [data-dtree-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const chevron = btn.querySelector('.dtree-chevron');
+        if (chevron) chevron.classList.toggle('-rotate-90', !open);
+      });
     }
 
-    function renderTransform(animate = true) {
-      if (!stage) return;
-      stage.style.transition = animate ? 'transform 180ms cubic-bezier(0.22,1,0.36,1)' : 'none';
-      stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
-      if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
-    }
-
-    // Initial auto-fit after layout paints
-    requestAnimationFrame(() => requestAnimationFrame(fitInitial));
-
-    btnIn?.addEventListener('click', () => {
-      scale = Math.min(1.8, Number((scale + 0.15).toFixed(2)));
-      renderTransform(true);
-    });
-    btnOut?.addEventListener('click', () => {
-      scale = Math.max(0.35, Number((scale - 0.15).toFixed(2)));
-      renderTransform(true);
-    });
-    btnReset?.addEventListener('click', () => fitInitial());
-
-    // Wheel zoom when holding ctrl/meta or pinch
-    viewport.addEventListener(
-      'wheel',
-      (e) => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const delta = e.deltaY < 0 ? 0.08 : -0.08;
-          scale = Math.min(1.8, Math.max(0.35, Number((scale + delta).toFixed(2))));
-          renderTransform(false);
-        } else {
-          // Smooth pan inside canvas
-          e.preventDefault();
-          tx -= e.deltaX;
-          ty -= e.deltaY;
-          renderTransform(false);
-        }
-      },
-      { passive: false },
-    );
-
-    // Pointer drag pan
-    viewport.addEventListener('pointerdown', (e) => {
-      if ((e.target as HTMLElement).closest('button')) return;
-      isDragging = true;
-      moved = false;
-      startX = e.clientX - tx;
-      startY = e.clientY - ty;
-      viewport.setPointerCapture(e.pointerId);
+    // Toggle dropdown branch on click
+    root.querySelectorAll<HTMLButtonElement>('[data-dtree-toggle]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = btn.closest<HTMLElement>('[data-dtree-item]');
+        if (!item) return;
+        const panel = item.querySelector<HTMLElement>(':scope > [data-dtree-panel]');
+        if (!panel) return;
+        setItemOpen(item, !panel.classList.contains('is-open'));
+      });
     });
 
-    viewport.addEventListener('pointermove', (e) => {
-      if (!isDragging) return;
-      const nx = e.clientX - startX;
-      const ny = e.clientY - startY;
-      if (Math.abs(nx - tx) > 3 || Math.abs(ny - ty) > 3) moved = true;
-      tx = nx;
-      ty = ny;
-      renderTransform(false);
+    expandAllBtn?.addEventListener('click', () => {
+      root.querySelectorAll<HTMLElement>('[data-dtree-item]').forEach((item) => setItemOpen(item, true));
     });
 
-    const endDrag = () => {
-      isDragging = false;
-    };
-    viewport.addEventListener('pointerup', endDrag);
-    viewport.addEventListener('pointercancel', endDrag);
+    collapseAllBtn?.addEventListener('click', () => {
+      root.querySelectorAll<HTMLElement>('[data-dtree-item]').forEach((item) => setItemOpen(item, false));
+    });
 
-    // Search highlight
-    const allNodeBtns = root.querySelectorAll<HTMLButtonElement>('[data-member-id]');
     function applyFilters() {
       const q = (searchInput?.value || '').trim().toLowerCase();
       const activeBranchBtn = root.querySelector<HTMLButtonElement>('.branch-pill[data-selected="true"]');
       const branch = activeBranchBtn?.dataset.branchFilter || 'all';
 
-      let matchCount = 0;
-      allNodeBtns.forEach((btn) => {
-        const name = btn.dataset.memberName || '';
-        const nick = btn.dataset.memberNick || '';
-        const b = btn.dataset.memberBranch || '';
-        const matchQuery = !q || name.includes(q) || nick.includes(q);
-        const matchBranch = branch === 'all' || b === branch || b === 'induk';
-        btn.classList.toggle('is-match', Boolean(q && matchQuery && matchBranch));
-        btn.style.opacity = matchQuery && matchBranch ? '1' : '0.26';
-        if (q && matchQuery && matchBranch) matchCount++;
+      const allItems = Array.from(root.querySelectorAll<HTMLElement>('[data-dtree-item]'));
+      let directMatches = 0;
+
+      // Reset highlight first
+      allItems.forEach((item) => {
+        const row = item.querySelector<HTMLElement>(':scope > [data-dtree-row]');
+        row?.classList.remove('is-match');
+        item.style.display = '';
+      });
+
+      if (!q && branch === 'all') {
+        matchCountEl?.classList.add('hidden');
+        emptyEl?.classList.add('hidden');
+        return;
+      }
+
+      // Compute direct matches and bubble visibility up to ancestors
+      const visibleSet = new Set<HTMLElement>();
+      const openSet = new Set<HTMLElement>();
+
+      allItems.forEach((item) => {
+        const text = item.dataset.memberSearch || '';
+        const b = item.dataset.memberBranch || 'induk';
+        const matchQ = !q || text.includes(q);
+        const matchB = branch === 'all' || b === branch || (branch !== 'all' && b === 'induk' && !q);
+        const isHit = matchQ && (branch === 'all' || b === branch);
+
+        if (isHit) {
+          directMatches++;
+          visibleSet.add(item);
+          if (q) {
+            item.querySelector<HTMLElement>(':scope > [data-dtree-row]')?.classList.add('is-match');
+          }
+          // Show and expand all ancestor branches
+          let parent = item.parentElement?.closest<HTMLElement>('[data-dtree-item]') || null;
+          while (parent) {
+            visibleSet.add(parent);
+            openSet.add(parent);
+            parent = parent.parentElement?.closest<HTMLElement>('[data-dtree-item]') || null;
+          }
+        } else if (matchB && !q) {
+          visibleSet.add(item);
+        }
+      });
+
+      allItems.forEach((item) => {
+        const show = visibleSet.has(item);
+        item.style.display = show ? '' : 'none';
+        if (openSet.has(item)) setItemOpen(item, true);
       });
 
       if (matchCountEl) {
         if (q) {
-          matchCountEl.textContent = `${matchCount} cocok`;
+          matchCountEl.textContent = `${directMatches} cocok`;
           matchCountEl.classList.remove('hidden');
         } else {
           matchCountEl.classList.add('hidden');
         }
       }
+      emptyEl?.classList.toggle('hidden', directMatches > 0);
     }
 
     searchInput?.addEventListener('input', applyFilters);
 
-    branchPills.forEach((pill, i) => {
-      if (i === 0) pill.dataset.selected = 'true';
+    branchPills.forEach((pill) => {
       pill.addEventListener('click', () => {
         branchPills.forEach((p) => {
           p.dataset.selected = 'false';
@@ -430,9 +361,13 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
       }
     }
 
-    allNodeBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (moved) return;
+    root.querySelectorAll<HTMLButtonElement>('[data-member-id]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const spouseTarget = (e.target as HTMLElement).closest<HTMLElement>('[data-spouse-id]');
+        if (spouseTarget?.dataset.spouseId) {
+          openMemberDrawer(spouseTarget.dataset.spouseId);
+          return;
+        }
         const id = btn.dataset.memberId;
         if (id) openMemberDrawer(id);
       });

@@ -87,9 +87,9 @@ const categoryLabel: Record<string, string> = {
     </div>
   </section>
 
-  <!-- Live Seamless Interactive Family Tree (the heart of the page!) -->
-  <section id="pohon" data-gsap="fade-up" class="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
-    <TreeViewer forest={forest} members={members} compact={true} showSearch={true} />
+  <!-- Live Seamless Collapsible Dropdown Family Tree (mobile friendly!) -->
+  <section id="pohon" data-gsap="fade-up" class="mx-auto max-w-4xl px-4 sm:px-6 pb-12">
+    <TreeViewer forest={forest} members={members} defaultOpenDepth={2} showSearch={true} />
   </section>
 
   <!-- Minimal Seamless Family Note (no photo/illustration) -->
