@@ -13,7 +13,7 @@ interface Props {
   familyName?: string;
 }
 
-const { title, active = 'ringkasan', familyName = 'FamGath' } = Astro.props;
+const { title, active = 'ringkasan', familyName = 'famgath' } = Astro.props;
 const admin = Astro.locals.admin;
 
 const navItems = [
@@ -29,7 +29,7 @@ const navItems = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title} | Studio Admin {familyName}</title>
+    <title>{title} | famgath admin</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script is:inline>
       (function () {
@@ -51,7 +51,7 @@ const navItems = [
       <!-- Top Horizontal Pill Bar (CHECK BOX reference style) -->
       <header class="flex items-center justify-between gap-3 pb-6">
         <div class="flex items-center gap-3 min-w-0">
-          <a href="/admin" class="shrink-0" title="FamGath Studio Admin">
+          <a href="/admin" class="shrink-0" title="famgath admin">
             <BrandLogo markOnly darkCircle />
           </a>
 

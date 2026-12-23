@@ -102,16 +102,19 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
     Tidak ada anggota yang cocok dengan pencarian.
   </p>
 
-  <!-- Seamless Slide-Over Member Quick View Drawer -->
+  <!-- Seamless Slide-Over Member Quick View Drawer (hidden by default to prevent load flash) -->
   <div
     data-member-drawer-backdrop
+    style="display: none;"
     class="fixed inset-0 z-50 hidden bg-black/30 backdrop-blur-[2px] opacity-0 transition-opacity duration-200"
   ></div>
   <aside
     data-member-drawer
     aria-label="Detail anggota keluarga"
+    aria-hidden="true"
+    style="display: none;"
     data-lenis-prevent
-    class="seamless-surface fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col translate-x-full transition-transform duration-300 ease-out overflow-y-auto"
+    class="seamless-surface fixed inset-y-0 right-0 z-50 hidden w-full max-w-sm flex-col translate-x-full transition-transform duration-300 ease-out overflow-y-auto"
   >
     <div class="flex items-center justify-between p-5 pb-2">
       <span class="text-xs font-medium text-[var(--text-muted)]">Profil Anggota</span>
@@ -256,11 +259,19 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
     });
 
     // Quick member detail drawer
+    let closeTimer: number | undefined;
     function closeDrawer() {
       if (!drawer || !backdrop) return;
       drawer.classList.add('translate-x-full');
+      drawer.setAttribute('aria-hidden', 'true');
       backdrop.classList.add('opacity-0');
-      setTimeout(() => backdrop.classList.add('hidden'), 210);
+      window.clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.style.display = 'none';
+        drawer.classList.add('hidden');
+        drawer.style.display = 'none';
+      }, 240);
     }
 
     function esc(str: string | null | undefined): string {
@@ -271,7 +282,14 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
 
     async function openMemberDrawer(id: string) {
       if (!drawer || !backdrop || !drawerBody) return;
+      window.clearTimeout(closeTimer);
+      backdrop.style.display = 'block';
+      drawer.style.display = 'flex';
       backdrop.classList.remove('hidden');
+      drawer.classList.remove('hidden');
+      drawer.setAttribute('aria-hidden', 'false');
+      // Force reflow so transform transition animates smoothly from translate-x-full
+      void drawer.offsetWidth;
       requestAnimationFrame(() => {
         backdrop.classList.remove('opacity-0');
         drawer.classList.remove('translate-x-full');

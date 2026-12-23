@@ -21,7 +21,7 @@ const settings = await getSiteSettings();
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Masuk Admin | {settings.family_name}</title>
+    <title>Masuk Admin | famgath</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body class="admin-shell flex min-h-[100dvh] items-center justify-center p-4">
@@ -30,7 +30,7 @@ const settings = await getSiteSettings();
         <a href="/" class="inline-flex items-center gap-3">
           <BrandLogo markOnly darkCircle />
           <div>
-            <div class="text-sm font-bold tracking-wide uppercase text-white">FamGath Studio</div>
+            <div class="text-sm font-bold tracking-tight text-white">famgath</div>
             <div class="text-xs text-[#8b8f8b]">{settings.family_name}</div>
           </div>
         </a>
@@ -86,7 +86,7 @@ const settings = await getSiteSettings();
           id="login-submit"
           class="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-[#a4f14c] px-5 py-3.5 text-sm font-bold text-[#070707] transition-transform active:scale-[0.98] hover:brightness-105 cursor-pointer"
         >
-          <span>Masuk ke Studio</span>
+          <span>Masuk ke famgath</span>
           <Icon name="ph:arrow-right-bold" class="h-4 w-4" />
         </button>
       </form>

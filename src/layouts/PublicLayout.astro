@@ -19,7 +19,7 @@ interface Props {
 const {
   title,
   description = 'Silsilah keturunan keluarga yang ringan, sederhana, dan mudah dijelajahi.',
-  familyName = 'FamGath',
+  familyName = 'famgath',
   fullBleed = false,
   activeNav = 'beranda',
 } = Astro.props;
@@ -54,7 +54,7 @@ const {
         aria-label="Navigasi utama"
       >
         <a href="/" class="flex items-center rounded-full pr-2 text-[var(--text-primary)] hover:opacity-85 transition-opacity">
-          <BrandLogo label={familyName} />
+          <BrandLogo label="famgath" />
         </a>
 
         <div class="hidden sm:flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/75 p-1">
@@ -111,7 +111,7 @@ const {
         <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row text-sm text-[var(--text-muted)]">
           <div class="flex items-center gap-2.5">
             <BrandLogo markOnly />
-            <span>{familyName} &middot; Arsip Silsilah Keluarga</span>
+            <span>famgath &middot; {familyName}</span>
           </div>
           <div class="flex items-center gap-5">
             <a href="/" class="hover:text-[var(--text-primary)] transition-colors">Beranda</a>
