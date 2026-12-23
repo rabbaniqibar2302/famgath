@@ -40,18 +40,50 @@ export function initMotion() {
   gsap.ticker.add(onTick);
   gsap.ticker.lagSmoothing(0);
 
-  // Smooth anchor scrolling inside page
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
+  // Smooth anchor scrolling inside page (supports both "#id" and "/#id" on home)
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
-      const targetId = anchor.getAttribute('href');
-      if (!targetId || targetId === '#') return;
-      const target = document.querySelector(targetId);
+      const rawHref = anchor.getAttribute('href') || '';
+      const isHome = window.location.pathname === '/' || window.location.pathname === '';
+      if (rawHref.startsWith('/#') && !isHome) return;
+
+      const hash = rawHref.startsWith('/#') ? rawHref.slice(1) : rawHref;
+      if (!hash || hash === '#') return;
+      if (hash === '#top') {
+        e.preventDefault();
+        lenis.scrollTo(0, { duration: 1.25 });
+        history.pushState(null, '', '#top');
+        return;
+      }
+
+      const target = document.querySelector(hash);
       if (target) {
         e.preventDefault();
-        lenis.scrollTo(target as HTMLElement, { offset: -76 });
+        lenis.scrollTo(target as HTMLElement, {
+          offset: -84,
+          duration: 1.35,
+          easing: (t) => 1 - Math.pow(1 - t, 4),
+        });
+        history.pushState(null, '', hash);
       }
     });
   });
+
+  // Smooth scroll if arriving on page with a hash (e.g. /#cerita or /#pohon)
+  if (window.location.hash && window.location.hash.length > 1) {
+    const initialTarget = document.querySelector(window.location.hash);
+    if (initialTarget) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          lenis.scrollTo(initialTarget as HTMLElement, {
+            offset: -84,
+            duration: 1.15,
+            easing: (t) => 1 - Math.pow(1 - t, 4),
+          });
+        }, 80);
+      });
+    }
+  }
 
   // Hero / initial entry reveals (runs immediately on load)
   const heroItems = gsap.utils.toArray<HTMLElement>('[data-gsap="hero"]');

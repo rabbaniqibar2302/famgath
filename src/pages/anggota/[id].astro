@@ -92,10 +92,10 @@ const relatedEvents = ctx ? events.filter((e) => e.member_ids.includes(ctx.membe
           </button>
           <button
             type="button"
-            data-tab-target="cerita"
+            data-tab-target="deskripsi"
             class="profile-tab rounded-full px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
           >
-            Cerita
+            Deskripsi
           </button>
         </div>
       </div>
@@ -172,12 +172,12 @@ const relatedEvents = ctx ? events.filter((e) => e.member_ids.includes(ctx.membe
         )}
       </div>
 
-      <!-- Tab: Cerita -->
-      <div data-tab-panel="cerita" class="mt-5 hidden space-y-4">
+      <!-- Tab: Deskripsi Profil -->
+      <div data-tab-panel="deskripsi" class="mt-5 hidden space-y-4">
         <div class="seamless-surface rounded-[26px] p-6 sm:p-7">
-          <h2 class="text-xs font-medium text-[var(--text-muted)] mb-3">Catatan Singkat</h2>
+          <h2 class="text-xs font-medium text-[var(--text-muted)] mb-3">Deskripsi Profil</h2>
           <p class="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
-            {ctx.member.bio || 'Belum ada cerita yang ditambahkan untuk anggota ini.'}
+            {ctx.member.bio || 'Belum ada deskripsi profil untuk anggota ini.'}
           </p>
         </div>
         {relatedEvents.length > 0 && (

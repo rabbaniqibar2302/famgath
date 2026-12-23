@@ -38,7 +38,7 @@ const categoryLabel: Record<string, string> = {
   activeNav="beranda"
 >
   <!-- Ultra-clean seamless hero (fits viewport cleanly, minimal text, max 4 elements) -->
-  <section class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 text-center">
+  <section id="top" class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 text-center">
     <h1
       data-gsap="hero"
       class="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl leading-[1.06]"
@@ -53,11 +53,11 @@ const categoryLabel: Record<string, string> = {
     </p>
     <div data-gsap="hero" class="mt-7 flex flex-wrap items-center justify-center gap-3">
       <a
-        href="/silsilah"
+        href="#pohon"
         class="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:opacity-92 whitespace-nowrap"
       >
         <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
-        <span>Buka Pohon Penuh</span>
+        <span>Lihat Pohon Silsilah</span>
       </a>
       <a
         href="#generasi"
