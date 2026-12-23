@@ -34,11 +34,14 @@ const p = node.primary;
         </div>
         <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
           {formatLifeYears(p)}
+          {node.fromSpouseName && (
+            <span class="ml-1 text-[var(--accent)]">&middot; {node.fromSpouseName}</span>
+          )}
         </div>
       </div>
     </button>
 
-    {node.spouses.map(({ member: s }) => (
+    {node.spouses.map(({ member: s }, idx) => (
       <div class="flex items-center">
         <span class="couple-join-line" aria-hidden="true"></span>
         <button
@@ -57,6 +60,11 @@ const p = node.primary;
             alive={s.is_alive === 1}
           />
           <div class="min-w-0 flex-1">
+            {node.spouses.length > 1 && (
+              <div class="text-[10px] font-medium text-[var(--accent)] leading-none mb-0.5">
+                {s.gender === 'P' ? `Istri ${idx + 1}` : `Pasangan ${idx + 1}`}
+              </div>
+            )}
             <div class="truncate max-w-[125px] text-[13.5px] font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors">
               {s.nickname || s.full_name}
             </div>

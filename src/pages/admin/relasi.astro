@@ -20,72 +20,190 @@ const enriched = relations
 
 const parentRels = enriched.filter((r) => r.type === 'parent');
 const spouseRels = enriched.filter((r) => r.type === 'spouse');
+
+// Group spouse relations by anchor (prefer male or person with most spouses so Zainuddin shows 1 card with Istri 1, Istri 2...)
+const spouseCount = new Map<string, number>();
+for (const r of spouseRels) {
+  spouseCount.set(r.person_a_id, (spouseCount.get(r.person_a_id) || 0) + 1);
+  spouseCount.set(r.person_b_id, (spouseCount.get(r.person_b_id) || 0) + 1);
+}
+
+const spouseGroupsMap = new Map<string, { anchor: typeof members[0]; items: Array<{ relId: string; partner: typeof members[0]; status: string | null; date: string | null }> }>();
+for (const r of spouseRels) {
+  const a = r.a!;
+  const b = r.b!;
+  const ca = spouseCount.get(a.id) || 0;
+  const cb = spouseCount.get(b.id) || 0;
+  let anchor = a;
+  let partner = b;
+  if (cb > ca || (cb === ca && b.gender === 'L' && a.gender === 'P')) {
+    anchor = b;
+    partner = a;
+  }
+  if (!spouseGroupsMap.has(anchor.id)) {
+    spouseGroupsMap.set(anchor.id, { anchor, items: [] });
+  }
+  spouseGroupsMap.get(anchor.id)!.items.push({
+    relId: r.id,
+    partner,
+    status: r.marriage_status,
+    date: r.marriage_date,
+  });
+}
+
+// Sort spouses inside each group chronologically
+for (const g of spouseGroupsMap.values()) {
+  g.items.sort((x, y) => (x.date || '9999-99-99').localeCompare(y.date || '9999-99-99'));
+}
+const spouseGroups = Array.from(spouseGroupsMap.values());
+
+const statusLabel: Record<string, string> = {
+  married: 'Menikah',
+  widowed: 'Wafat',
+  divorced: 'Cerai',
+};
+
+const defaultSecondId = members.length > 1 ? members[1].id : '';
 ---
 
 <AdminLayout title="Relasi" active="relasi" familyName={settings.family_name}>
   <div class="mb-6">
     <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)]">Relasi Keluarga</h1>
     <p class="mt-1 text-xs text-[var(--adm-muted)] tnum">
-      {parentRels.length} hubungan orang tua-anak &middot; {spouseRels.length} pasangan suami-istri
+      {parentRels.length} hubungan orang tua-anak &middot; {spouseRels.length} ikatan pasangan (mendukung hingga 5 istri per suami)
     </p>
   </div>
 
-  <!-- Add New Relation Bento Card -->
+  <!-- Add New Relation Bento Card (Mode pills: Pasangan vs Orang Tua -> Anak) -->
   <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] mb-6">
-    <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-4">Tambah Hubungan Baru</h2>
-    <form id="rel-form" class="grid grid-cols-1 gap-3 md:grid-cols-12 items-end">
-      <div class="md:col-span-3 space-y-1.5">
-        <label for="rel-type" class="block text-[11px] text-[var(--adm-muted)]">Jenis Relasi</label>
-        <select id="rel-type" name="type" class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
-          <option value="parent">Orang Tua &rarr; Anak</option>
-          <option value="spouse">Pasangan (Suami / Istri)</option>
-        </select>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="inline-flex items-center rounded-full bg-[var(--adm-pill)] p-1 border border-[var(--adm-hair)]" role="tablist">
+        <button
+          type="button"
+          data-rel-mode="spouse"
+          class="rel-mode-btn rounded-full px-4 py-1.5 text-xs font-bold bg-[#ff8c28] text-[#070707] transition-all cursor-pointer"
+        >
+          Pasangan (Suami &amp; Istri)
+        </button>
+        <button
+          type="button"
+          data-rel-mode="parent"
+          class="rel-mode-btn rounded-full px-4 py-1.5 text-xs font-bold text-[var(--adm-muted)] hover:text-[var(--adm-text)] transition-all cursor-pointer"
+        >
+          Orang Tua &rarr; Anak
+        </button>
       </div>
-      <div class="md:col-span-3 space-y-1.5">
-        <label id="rel-a-label" for="rel-a" class="block text-[11px] text-[var(--adm-muted)]">Orang Tua</label>
-        <select id="rel-a" name="person_a_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
-          {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
-        </select>
+      <span id="rel-hint" class="text-[11px] text-[var(--adm-muted)]">
+        Satu suami dapat dihubungkan hingga 5 istri.
+      </span>
+    </div>
+
+    <form id="rel-form" class="space-y-4">
+      <input type="hidden" id="rel-type" name="type" value="spouse" />
+
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-12 items-end">
+        <div class="md:col-span-4 space-y-1.5">
+          <label id="rel-a-label" for="rel-a" class="block text-[11px] text-[var(--adm-muted)]">Suami / Pasangan 1</label>
+          <select id="rel-a" name="person_a_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]">
+            {members.map((m) => (
+              <option value={m.id}>{m.full_name} ({m.gender}, G{m.generation})</option>
+            ))}
+          </select>
+        </div>
+
+        <!-- Optional 2nd parent shown ONLY in parent mode -->
+        <div id="rel-second-parent-wrap" class="hidden md:col-span-4 space-y-1.5">
+          <label for="rel-second-parent" class="block text-[11px] text-[var(--adm-muted)]">Orang Tua 2 (Mis. Istri 1 / 2, Opsional)</label>
+          <select id="rel-second-parent" name="second_parent_id" class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]">
+            <option value="">-- Tidak dipilih --</option>
+            {members.map((m) => (
+              <option value={m.id}>{m.full_name} ({m.gender}, G{m.generation})</option>
+            ))}
+          </select>
+        </div>
+
+        <div class="md:col-span-4 space-y-1.5">
+          <label id="rel-b-label" for="rel-b" class="block text-[11px] text-[var(--adm-muted)]">Istri / Pasangan 2</label>
+          <select id="rel-b" name="person_b_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]">
+            {members.map((m) => (
+              <option value={m.id} selected={m.id === defaultSecondId}>{m.full_name} ({m.gender}, G{m.generation})</option>
+            ))}
+          </select>
+        </div>
+
+        <!-- Marriage optional fields shown in spouse mode -->
+        <div id="rel-spouse-meta" class="md:col-span-4 grid grid-cols-2 gap-2">
+          <div class="space-y-1.5">
+            <label for="rel-marriage-date" class="block text-[11px] text-[var(--adm-muted)]">Tgl Nikah (Opsional)</label>
+            <input id="rel-marriage-date" name="marriage_date" type="text" placeholder="YYYY-MM-DD" class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-3 text-xs text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="rel-marriage-status" class="block text-[11px] text-[var(--adm-muted)]">Status</label>
+            <select id="rel-marriage-status" name="marriage_status" class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-3 text-xs text-[var(--adm-text)] border border-[var(--adm-hair)]">
+              <option value="married">Menikah</option>
+              <option value="widowed">Wafat</option>
+              <option value="divorced">Cerai</option>
+            </select>
+          </div>
+        </div>
       </div>
-      <div class="md:col-span-3 space-y-1.5">
-        <label id="rel-b-label" for="rel-b" class="block text-[11px] text-[var(--adm-muted)]">Anak</label>
-        <select id="rel-b" name="person_b_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
-          {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
-        </select>
-      </div>
-      <div class="md:col-span-3">
-        <button type="submit" class="h-11 w-full rounded-full bg-[#a4f14c] px-5 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer">
-          Hubungkan
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p id="rel-err" class="text-xs text-[#ff9f4d] hidden"></p>
+        <button type="submit" id="rel-submit" class="ml-auto h-11 rounded-full bg-[#a4f14c] px-6 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer whitespace-nowrap">
+          Hubungkan Relasi
         </button>
       </div>
     </form>
-    <p id="rel-err" class="hidden mt-3 text-xs text-[#ff9f4d]"></p>
   </section>
 
   <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-    <!-- Spouse Links -->
+    <!-- Grouped Spouse Links (shows Husband -> Istri 1, Istri 2, ... clearly!) -->
     <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[#ff8c28]">Pasangan ({spouseRels.length})</h2>
+        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[#ff8c28]">Daftar Pasangan ({spouseRels.length})</h2>
       </div>
-      <div class="space-y-2.5">
-        {spouseRels.map((r) => (
-          <div class="flex items-center justify-between gap-3 rounded-2xl bg-[var(--adm-pill)] px-4 py-3 border border-[var(--adm-hair)]">
-            <div class="min-w-0 text-sm">
-              <span class="font-medium text-[var(--adm-text)]">{r.a?.nickname || r.a?.full_name}</span>
-              <span class="mx-2 text-[#ff8c28]">&amp;</span>
-              <span class="font-medium text-[var(--adm-text)]">{r.b?.nickname || r.b?.full_name}</span>
+      <div class="space-y-3">
+        {spouseGroups.length > 0 ? spouseGroups.map((group) => (
+          <div class="rounded-2xl bg-[var(--adm-pill)] p-4 border border-[var(--adm-hair)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold text-[var(--adm-text)]">{group.anchor.full_name}</div>
+              <span class="rounded-full bg-[#ff8c28]/18 px-2.5 py-0.5 text-[10.5px] font-bold text-[#ff8c28] tnum">
+                {group.items.length} pasangan
+              </span>
             </div>
-            <button
-              type="button"
-              data-del-rel={r.id}
-              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer shrink-0"
-              title="Putus tautan"
-            >
-              <Icon name="ph:x-bold" class="h-3.5 w-3.5" />
-            </button>
+            <div class="space-y-1.5">
+              {group.items.map((item, idx) => (
+                <div class="flex items-center justify-between gap-3 rounded-xl bg-[var(--adm-card)] px-3 py-2 text-xs">
+                  <div class="min-w-0 flex flex-wrap items-center gap-2">
+                    <span class="rounded-full bg-[#a4f14c]/18 px-2 py-0.5 text-[10px] font-bold text-[#a4f14c]">
+                      {item.partner.gender === 'P' ? `Istri ${idx + 1}` : `Pasangan ${idx + 1}`}
+                    </span>
+                    <span class="font-medium text-[var(--adm-text)] truncate">{item.partner.full_name}</span>
+                    {item.status && (
+                      <span class="text-[10.5px] text-[var(--adm-muted)]">
+                        &middot; {statusLabel[item.status] || item.status}
+                      </span>
+                    )}
+                    {item.date && (
+                      <span class="text-[10.5px] text-[var(--adm-muted)] tnum">({item.date})</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-del-rel={item.relId}
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer shrink-0"
+                    title="Putus tautan pasangan"
+                  >
+                    <Icon name="ph:x-bold" class="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
+        )) : (
+          <p class="py-8 text-center text-xs text-[var(--adm-muted)]">Belum ada pasangan yang terhubung.</p>
+        )}
       </div>
     </section>
 
@@ -95,7 +213,7 @@ const spouseRels = enriched.filter((r) => r.type === 'spouse');
         <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[#a4f14c]">Orang Tua &rarr; Anak ({parentRels.length})</h2>
       </div>
       <div class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
-        {parentRels.map((r) => (
+        {parentRels.length > 0 ? parentRels.map((r) => (
           <div class="flex items-center justify-between gap-3 rounded-2xl bg-[var(--adm-pill)] px-4 py-3 border border-[var(--adm-hair)]">
             <div class="min-w-0 text-sm">
               <span class="text-[var(--adm-muted)]">{r.a?.nickname || r.a?.full_name}</span>
@@ -111,23 +229,47 @@ const spouseRels = enriched.filter((r) => r.type === 'spouse');
               <Icon name="ph:x-bold" class="h-3.5 w-3.5" />
             </button>
           </div>
-        ))}
+        )) : (
+          <p class="py-8 text-center text-xs text-[var(--adm-muted)]">Belum ada hubungan orang tua dan anak.</p>
+        )}
       </div>
     </section>
   </div>
 
   <script>
-    const typeSel = document.getElementById('rel-type') as HTMLSelectElement;
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-rel-mode]');
+    const typeInput = document.getElementById('rel-type') as HTMLInputElement;
     const labelA = document.getElementById('rel-a-label')!;
     const labelB = document.getElementById('rel-b-label')!;
-    typeSel?.addEventListener('change', () => {
-      if (typeSel.value === 'spouse') {
-        labelA.textContent = 'Pasangan 1';
-        labelB.textContent = 'Pasangan 2';
-      } else {
-        labelA.textContent = 'Orang Tua';
-        labelB.textContent = 'Anak';
-      }
+    const secondParentWrap = document.getElementById('rel-second-parent-wrap')!;
+    const spouseMetaWrap = document.getElementById('rel-spouse-meta')!;
+    const hintEl = document.getElementById('rel-hint')!;
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.relMode || 'spouse';
+        typeInput.value = mode;
+        modeBtns.forEach((b) => {
+          const active = b.dataset.relMode === mode;
+          b.classList.toggle('bg-[#ff8c28]', active && mode === 'spouse');
+          b.classList.toggle('bg-[#a4f14c]', active && mode === 'parent');
+          b.classList.toggle('text-[#070707]', active);
+          b.classList.toggle('text-[var(--adm-muted)]', !active);
+        });
+        if (mode === 'spouse') {
+          labelA.textContent = 'Suami / Pasangan 1';
+          labelB.textContent = 'Istri / Pasangan 2';
+          secondParentWrap.classList.add('hidden');
+          spouseMetaWrap.classList.remove('hidden');
+          hintEl.textContent = 'Satu suami dapat dihubungkan hingga 5 istri.';
+        } else {
+          labelA.textContent = 'Orang Tua 1 (Mis. Suami)';
+          labelB.textContent = 'Anak';
+          secondParentWrap.classList.remove('hidden');
+          spouseMetaWrap.classList.add('hidden');
+          hintEl.textContent = 'Pilih Orang Tua 2 jika ingin menautkan ayah & ibu sekaligus.';
+        }
+      });
     });
 
     const form = document.getElementById('rel-form') as HTMLFormElement;

@@ -60,6 +60,8 @@ export interface FamilyTreeNode {
   primary: FamilyMember;
   spouses: Array<{ member: FamilyMember; relation: FamilyRelation }>;
   children: FamilyTreeNode[];
+  /** When primary has multiple spouses, label indicating which other parent (mother/father) this child belongs to */
+  fromSpouseName?: string | null;
 }
 
 export interface FamilyStats {
@@ -268,9 +270,50 @@ export function buildFamilyForest(
     }
   }
 
+  // Sort each person's spouses chronologically (marriage_date ASC, then created_at ASC)
+  // so Istri Pertama always appears before Istri Kedua, Istri Ketiga, etc.
+  for (const list of spouseMap.values()) {
+    list.sort((a, b) => {
+      const ma = a.relation.marriage_date || '9999-99-99';
+      const mb = b.relation.marriage_date || '9999-99-99';
+      if (ma !== mb) return ma.localeCompare(mb);
+      return (a.relation.created_at || '').localeCompare(b.relation.created_at || '');
+    });
+  }
+
   const visited = new Set<string>();
 
-  function buildNode(memberId: string): FamilyTreeNode | null {
+  function getSpouseCount(memberId: string): number {
+    return (spouseMap.get(memberId) || []).length;
+  }
+
+  function findPrimaryAnchor(candidateId: string): string {
+    // If candidate only has 1 spouse, check whether that spouse is the hub of a polygamous marriage
+    // (e.g. husband with 2-5 wives). Always anchor the tree node on the multi-spouse hub so
+    // NO wife is ever orphaned into a disconnected root!
+    const mySpouses = spouseMap.get(candidateId) || [];
+    if (mySpouses.length === 1) {
+      const partner = mySpouses[0].member;
+      if (getSpouseCount(partner.id) > 1 && !visited.has(partner.id)) {
+        return partner.id;
+      }
+      // Prefer male anchor when both are unvisited Gen-1 roots with equal spouse count & no parents
+      if (
+        !hasParent.has(candidateId) &&
+        !hasParent.has(partner.id) &&
+        getSpouseCount(partner.id) === 1 &&
+        map.get(candidateId)?.gender === 'P' &&
+        partner.gender === 'L' &&
+        !visited.has(partner.id)
+      ) {
+        return partner.id;
+      }
+    }
+    return candidateId;
+  }
+
+  function buildNode(rawMemberId: string, fromSpouseName?: string | null): FamilyTreeNode | null {
+    const memberId = visited.has(rawMemberId) ? rawMemberId : findPrimaryAnchor(rawMemberId);
     if (visited.has(memberId)) return null;
     const primary = map.get(memberId);
     if (!primary) return null;
@@ -291,13 +334,21 @@ export function buildFamilyForest(
       return ma.sort_order - mb.sort_order || (ma.birth_date || '').localeCompare(mb.birth_date || '');
     });
 
+    const hasMultipleSpouses = spouses.length > 1;
     const children: FamilyTreeNode[] = [];
     for (const cid of sortedChildIds) {
-      const node = buildNode(cid);
+      let label: string | null = null;
+      if (hasMultipleSpouses) {
+        const matchedSpouse = spouses.find((s) => (childIdsOf.get(s.member.id) || new Set()).has(cid));
+        if (matchedSpouse) {
+          label = matchedSpouse.member.nickname || matchedSpouse.member.full_name;
+        }
+      }
+      const node = buildNode(cid, label);
       if (node) children.push(node);
     }
 
-    return { id: memberId, primary, spouses, children };
+    return { id: memberId, primary, spouses, children, fromSpouseName: fromSpouseName ?? null };
   }
 
   const forest: FamilyTreeNode[] = [];
@@ -306,14 +357,28 @@ export function buildFamilyForest(
     if (rootNode) forest.push(rootNode);
   }
 
-  // Remaining unvisited root candidates (generation 1 first, no parents)
+  // Remaining unvisited root candidates:
+  // 1) Lowest generation first
+  // 2) Multi-spouse hub first (so Zainuddin anchors all his wives together!)
+  // 3) Male before female tie-breaker when no parents & equal spouse count
+  // 4) sort_order, created_at, full_name
   const remainingRoots = members
     .filter((m) => !visited.has(m.id) && !hasParent.has(m.id))
-    .sort((a, b) => a.generation - b.generation || a.sort_order - b.sort_order);
+    .sort((a, b) => {
+      if (a.generation !== b.generation) return a.generation - b.generation;
+      const sa = getSpouseCount(a.id);
+      const sb = getSpouseCount(b.id);
+      if (sa !== sb) return sb - sa;
+      if (a.gender !== b.gender) return a.gender === 'L' ? -1 : 1;
+      if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+      const ca = a.created_at || '';
+      const cb = b.created_at || '';
+      if (ca !== cb) return ca.localeCompare(cb);
+      return a.full_name.localeCompare(b.full_name);
+    });
 
   for (const r of remainingRoots) {
     if (visited.has(r.id)) continue;
-    // Skip spouses of already visited roots (already attached)
     const node = buildNode(r.id);
     if (node) forest.push(node);
   }

@@ -69,18 +69,19 @@ const isOpen = depth < defaultOpenDepth;
               {p.full_name}
             </span>
             {node.spouses.length > 0 && (
-              <span class="text-xs text-[var(--text-muted)]">
-                &amp;{' '}
+              <span class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[var(--text-muted)]">
                 {node.spouses.map((s, idx) => (
-                  <>
-                    <span
-                      class="hover:text-[var(--accent)] underline-offset-2 hover:underline"
-                      data-spouse-id={s.member.id}
-                    >
-                      {s.member.nickname || s.member.full_name}
-                    </span>
-                    {idx < node.spouses.length - 1 ? ', ' : ''}
-                  </>
+                  <span
+                    class:list={[
+                      'hover:text-[var(--accent)] underline-offset-2 hover:underline',
+                      node.spouses.length > 1 && 'rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[11px]',
+                    ]}
+                    data-spouse-id={s.member.id}
+                  >
+                    {node.spouses.length > 1
+                      ? `${s.member.gender === 'P' ? `Istri ${idx + 1}: ` : ''}${s.member.nickname || s.member.full_name}`
+                      : `& ${s.member.nickname || s.member.full_name}`}
+                  </span>
                 ))}
               </span>
             )}
@@ -89,6 +90,12 @@ const isOpen = depth < defaultOpenDepth;
             <span>Gen {p.generation}</span>
             <span>&middot;</span>
             <span>{formatLifeYears(p)}</span>
+            {node.fromSpouseName && (
+              <>
+                <span>&middot;</span>
+                <span class="text-[var(--accent)]">dari {node.fromSpouseName}</span>
+              </>
+            )}
             {p.current_city && (
               <>
                 <span class="hidden sm:inline">&middot;</span>
