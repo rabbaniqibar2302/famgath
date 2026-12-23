@@ -368,7 +368,10 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
         const id = btn.dataset.deleteId!;
         const name = btn.dataset.deleteName || 'anggota ini';
         if (!confirm(`Hapus ${name} beserta seluruh relasinya?`)) return;
-        const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+        });
         if (res.ok) window.location.reload();
         else alert('Gagal menghapus anggota.');
       });

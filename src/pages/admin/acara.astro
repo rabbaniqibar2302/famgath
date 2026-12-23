@@ -269,7 +269,10 @@ const catTone: Record<string, string> = {
     document.querySelectorAll<HTMLButtonElement>('[data-del-ev]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!confirm('Hapus catatan momen ini?')) return;
-        const res = await fetch(`/api/admin/events/${encodeURIComponent(btn.dataset.delEv!)}`, { method: 'DELETE' });
+        const res = await fetch(`/api/admin/events/${encodeURIComponent(btn.dataset.delEv!)}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+        });
         if (res.ok) window.location.reload();
       });
     });

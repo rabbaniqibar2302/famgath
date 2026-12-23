@@ -155,6 +155,7 @@ const spouseRels = enriched.filter((r) => r.type === 'spouse');
         if (!confirm('Hapus tautan relasi ini?')) return;
         const res = await fetch(`/api/admin/relations/${encodeURIComponent(btn.dataset.delRel!)}`, {
           method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
         });
         if (res.ok) window.location.reload();
       });
