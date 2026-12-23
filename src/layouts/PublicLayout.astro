@@ -57,35 +57,29 @@ const {
           <BrandLogo label="famgath" />
         </a>
 
-        <div class="hidden sm:flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/75 p-1" data-nav-group>
+        <div class="nav-pill-group hidden sm:flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/75 p-1" data-nav-group>
+          <span class="nav-pill-indicator opacity-0" data-nav-indicator aria-hidden="true"></span>
           <a
             href={activeNav === 'beranda' ? '#top' : '/'}
             data-nav-pill="beranda"
-            class:list={[
-              'rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 whitespace-nowrap',
-              activeNav === 'beranda'
-                ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-            ]}
+            data-active={activeNav === 'beranda' ? 'true' : 'false'}
+            class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
           >
             Beranda
           </a>
           <a
             href={activeNav === 'beranda' ? '#pohon' : '/#pohon'}
             data-nav-pill="pohon"
-            class:list={[
-              'rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200 whitespace-nowrap',
-              activeNav === 'silsilah'
-                ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-            ]}
+            data-active={activeNav === 'silsilah' ? 'true' : 'false'}
+            class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
           >
             Pohon Silsilah
           </a>
           <a
             href={activeNav === 'beranda' ? '#cerita' : '/#cerita'}
             data-nav-pill="linimasa"
-            class="rounded-full px-4 py-1.5 text-sm font-medium text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)] whitespace-nowrap"
+            data-active="false"
+            class="nav-pill-item rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap"
           >
             Linimasa
           </a>
@@ -132,12 +126,8 @@ const {
         <a
           href={activeNav === 'beranda' ? '#top' : '/'}
           data-mobile-nav-pill="beranda"
-          class:list={[
-            'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all duration-200',
-            activeNav === 'beranda'
-              ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-sm'
-              : 'text-[var(--text-secondary)]',
-          ]}
+          data-active={activeNav === 'beranda' ? 'true' : 'false'}
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
         >
           <Icon name="ph:house-bold" class="h-4 w-4" />
           <span>Beranda</span>
@@ -145,12 +135,8 @@ const {
         <a
           href={activeNav === 'beranda' ? '#pohon' : '/#pohon'}
           data-mobile-nav-pill="pohon"
-          class:list={[
-            'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all duration-200',
-            activeNav === 'silsilah'
-              ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-              : 'text-[var(--text-secondary)]',
-          ]}
+          data-active={activeNav === 'silsilah' ? 'true' : 'false'}
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
         >
           <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
           <span>Silsilah</span>
@@ -158,7 +144,8 @@ const {
         <a
           href={activeNav === 'beranda' ? '#cerita' : '/#cerita'}
           data-mobile-nav-pill="linimasa"
-          class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-all duration-200"
+          data-active="false"
+          class="mobile-nav-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium"
         >
           <Icon name="ph:clock-counter-clockwise-bold" class="h-4 w-4" />
           <span>Linimasa</span>
@@ -168,9 +155,153 @@ const {
 
     <script>
       import { initThemeSwitcher } from '../scripts/theme';
-      import { initMotion } from '../scripts/motion';
+      import { initMotion, getLenis } from '../scripts/motion';
       initThemeSwitcher();
       initMotion();
+
+      // Always-on sliding navbar pill + smooth anchor navigation (even with reduced motion)
+      (function initSlidingNav() {
+        const navGroup = document.querySelector<HTMLElement>('[data-nav-group]');
+        const indicator = document.querySelector<HTMLElement>('[data-nav-indicator]');
+        const desktopPills = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-pill]'));
+        const mobilePills = Array.from(document.querySelectorAll<HTMLElement>('[data-mobile-nav-pill]'));
+        const isHome = window.location.pathname === '/' || window.location.pathname === '';
+        let lockUntil = 0;
+
+        function moveIndicator(activeEl: HTMLElement | undefined) {
+          if (!indicator || !navGroup) return;
+          if (!activeEl || activeEl.offsetWidth === 0) {
+            indicator.style.opacity = '0';
+            return;
+          }
+          indicator.style.width = `${activeEl.offsetWidth}px`;
+          indicator.style.transform = `translate3d(${activeEl.offsetLeft}px, 0, 0)`;
+          indicator.style.opacity = '1';
+        }
+
+        function setActive(key: string) {
+          let activeDesktop: HTMLElement | undefined;
+          desktopPills.forEach((el) => {
+            const on = el.dataset.navPill === key;
+            el.dataset.active = on ? 'true' : 'false';
+            if (on) activeDesktop = el;
+          });
+          mobilePills.forEach((el) => {
+            el.dataset.active = el.dataset.mobileNavPill === key ? 'true' : 'false';
+          });
+          moveIndicator(activeDesktop);
+        }
+
+        function hashToKey(hash: string): string | null {
+          if (hash === '#pohon') return 'pohon';
+          if (hash === '#cerita') return 'linimasa';
+          if (hash === '#top' || hash === '#generasi') return 'beranda';
+          return null;
+        }
+
+        function scrollToTarget(hash: string, duration = 1.25) {
+          const lenis = getLenis();
+          if (hash === '#top') {
+            if (lenis) lenis.scrollTo(0, { duration });
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const el = document.querySelector<HTMLElement>(hash);
+          if (!el) return;
+          if (lenis) {
+            lenis.scrollTo(el, {
+              offset: -84,
+              duration,
+              easing: (t) => 1 - Math.pow(1 - t, 4),
+            });
+          } else {
+            const y = el.getBoundingClientRect().top + window.scrollY - 84;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+          }
+        }
+
+        // Initial placement after fonts/layout settle
+        const initialKey =
+          (isHome && hashToKey(window.location.hash)) ||
+          desktopPills.find((el) => el.dataset.active === 'true')?.dataset.navPill ||
+          'beranda';
+
+        setActive(initialKey);
+        requestAnimationFrame(() => moveIndicator(desktopPills.find((el) => el.dataset.active === 'true')));
+        window.addEventListener('resize', () => {
+          moveIndicator(desktopPills.find((el) => el.dataset.active === 'true'));
+        });
+
+        // Click handling for all internal anchor links
+        document.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]').forEach((anchor) => {
+          anchor.addEventListener('click', (e) => {
+            const raw = anchor.getAttribute('href') || '';
+            if (raw.startsWith('/#') && !isHome) return;
+            const hash = raw.startsWith('/#') ? raw.slice(1) : raw;
+            if (!hash || hash === '#') return;
+            const key = hashToKey(hash);
+            if (isHome && key) {
+              setActive(key);
+              lockUntil = Date.now() + 1400;
+            }
+            if (hash === '#top' || document.querySelector(hash)) {
+              e.preventDefault();
+              scrollToTarget(hash, 1.3);
+              history.pushState(null, '', hash);
+            }
+          });
+        });
+
+        // Scroll spy on homepage using IntersectionObserver + bottom check
+        if (isHome) {
+          const sectionMap: Array<{ el: HTMLElement; key: string }> = [
+            { el: document.querySelector<HTMLElement>('#top'), key: 'beranda' },
+            { el: document.querySelector<HTMLElement>('#pohon'), key: 'pohon' },
+            { el: document.querySelector<HTMLElement>('#cerita'), key: 'linimasa' },
+          ].filter((s): s is { el: HTMLElement; key: string } => Boolean(s.el));
+
+          const computeActiveFromPositions = () => {
+            if (Date.now() < lockUntil) return;
+            // If scrolled near bottom of document, highlight Linimasa
+            const docEl = document.documentElement;
+            if (window.scrollY + window.innerHeight >= docEl.scrollHeight - 100) {
+              setActive('linimasa');
+              return;
+            }
+            const probe = window.innerHeight * 0.35;
+            let chosen = 'beranda';
+            for (const s of sectionMap) {
+              const rect = s.el.getBoundingClientRect();
+              if (rect.top <= probe) chosen = s.key;
+            }
+            setActive(chosen);
+          };
+
+          const lenis = getLenis();
+          if (lenis) {
+            lenis.on('scroll', computeActiveFromPositions);
+          }
+          // Also use IntersectionObserver as fallback when Lenis is disabled
+          const observer = new IntersectionObserver(computeActiveFromPositions, {
+            rootMargin: '-20% 0px -45% 0px',
+            threshold: [0, 0.2, 0.5, 1],
+          });
+          sectionMap.forEach((s) => observer.observe(s.el));
+          window.addEventListener('hashchange', () => {
+            const k = hashToKey(window.location.hash);
+            if (k) {
+              setActive(k);
+              lockUntil = Date.now() + 900;
+            }
+          });
+
+          // If landing with a hash (e.g. from /anggota/m-001 -> /#pohon), glide smoothly
+          if (window.location.hash && window.location.hash.length > 1) {
+            lockUntil = Date.now() + 1300;
+            setTimeout(() => scrollToTarget(window.location.hash, 1.1), 90);
+          }
+        }
+      })();
     </script>
   </body>
 </html>
