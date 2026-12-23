@@ -145,23 +145,4 @@ export function initMotion() {
       },
     );
   });
-
-  // Subtle parallax drift for editorial image
-  gsap.utils.toArray<HTMLElement>('[data-gsap="parallax"]').forEach((el) => {
-    gsap.fromTo(
-      el,
-      { y: -18, scale: 1.06 },
-      {
-        y: 18,
-        scale: 1.06,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: el.parentElement || el,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.6,
-        },
-      },
-    );
-  });
 }
