@@ -3,7 +3,8 @@ import type { AstroCookies } from 'astro';
 import { getDb } from './db';
 
 export const SESSION_COOKIE = 'famgath_session';
-const SESSION_TTL_DAYS = 14;
+const SESSION_TTL_DEFAULT_DAYS = 1;
+const SESSION_TTL_REMEMBER_DAYS = 30;
 
 export interface AdminUser {
   id: number;
@@ -33,12 +34,17 @@ function hashToken(token: string): string {
   return crypto.createHash('sha256').update(`${secret}:${token}`).digest('hex');
 }
 
-export async function createSession(adminId: number, cookies: AstroCookies): Promise<void> {
+export async function createSession(
+  adminId: number,
+  cookies: AstroCookies,
+  rememberMe = false,
+): Promise<void> {
   const db = await getDb();
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = hashToken(rawToken);
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_DAYS * 86_400_000).toISOString();
+  const ttlDays = rememberMe ? SESSION_TTL_REMEMBER_DAYS : SESSION_TTL_DEFAULT_DAYS;
+  const expiresAt = new Date(now.getTime() + ttlDays * 86_400_000).toISOString();
 
   // Opportunistic cleanup of expired sessions
   await db.query('DELETE FROM sessions WHERE expires_at <= $1', [now.toISOString()]);
@@ -49,13 +55,17 @@ export async function createSession(adminId: number, cookies: AstroCookies): Pro
     [tokenHash, adminId, expiresAt, now.toISOString()],
   );
 
-  cookies.set(SESSION_COOKIE, rawToken, {
+  const cookieOptions: Parameters<AstroCookies['set']>[2] = {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.COOKIE_SECURE === 'true',
-    maxAge: SESSION_TTL_DAYS * 86_400,
-  });
+  };
+  if (rememberMe) {
+    cookieOptions.maxAge = SESSION_TTL_REMEMBER_DAYS * 86_400;
+  }
+
+  cookies.set(SESSION_COOKIE, rawToken, cookieOptions);
 }
 
 export async function getSessionAdmin(cookies: AstroCookies): Promise<AdminUser | null> {

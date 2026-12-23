@@ -112,7 +112,7 @@ async function run() {
           [
             (process.env.ADMIN_USERNAME || 'admin').toLowerCase(),
             process.env.ADMIN_NAME || 'Pengelola Keluarga',
-            hashPassword(process.env.ADMIN_PASSWORD || 'famgath-admin-2026'),
+            hashPassword(process.env.ADMIN_PASSWORD || 'admin123'),
             now,
           ],
         );

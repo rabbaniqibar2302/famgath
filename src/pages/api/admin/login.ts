@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { authenticateAdmin, createSession } from '../../../lib/auth';
 
 export const POST: APIRoute = async ({ request, cookies }) => {
-  let body: { username?: string; password?: string } = {};
+  let body: { username?: string; password?: string; remember?: boolean } = {};
   try {
     body = await request.json();
   } catch {
@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
-  await createSession(admin.id, cookies);
+  await createSession(admin.id, cookies, Boolean(body.remember));
   return new Response(JSON.stringify({ ok: true, admin }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },

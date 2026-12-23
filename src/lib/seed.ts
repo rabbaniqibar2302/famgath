@@ -41,7 +41,7 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
   if (Number(adminCount.rows[0]?.cnt ?? 0) === 0) {
     const username = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
     const displayName = (process.env.ADMIN_NAME || 'Pengelola Keluarga').trim();
-    const password = process.env.ADMIN_PASSWORD || 'famgath-admin-2026';
+    const password = process.env.ADMIN_PASSWORD || 'admin123';
     const passwordHash = hashPasswordSync(password);
 
     await db.query(

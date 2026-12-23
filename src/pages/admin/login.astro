@@ -79,6 +79,17 @@ const settings = await getSiteSettings();
           />
         </div>
 
+        <label for="remember" class="flex items-center gap-2.5 pt-1 text-xs text-[#c3c7c3] cursor-pointer select-none">
+          <input
+            id="remember"
+            name="remember"
+            type="checkbox"
+            checked
+            class="h-4 w-4 rounded accent-[#a4f14c] cursor-pointer"
+          />
+          <span>Ingat saya selama 30 hari</span>
+        </label>
+
         <p id="login-error" class="hidden rounded-2xl bg-[#ff8c28]/15 px-4 py-2.5 text-xs font-medium text-[#ff9f4d]"></p>
 
         <button
@@ -92,7 +103,7 @@ const settings = await getSiteSettings();
       </form>
 
       <div class="mt-6 rounded-2xl bg-[#1a1a1a] px-4 py-3 text-[11.5px] leading-relaxed text-[#8b8f8b]">
-        Default lokal: username <code class="text-[#d6dad6]">admin</code> &middot; sandi <code class="text-[#d6dad6]">famgath-admin-2026</code> (ubah segera di <strong class="text-white">Pengaturan</strong> atau via <code class="text-[#d6dad6]">.env</code>).
+        Default lokal: username <code class="text-[#d6dad6]">admin</code> &middot; sandi <code class="text-[#d6dad6]">admin123</code> (ubah lewat <strong class="text-white">Pengaturan</strong> atau <code class="text-[#d6dad6]">.env</code> sebelum online).
       </div>
     </div>
 
@@ -100,19 +111,29 @@ const settings = await getSiteSettings();
       const form = document.getElementById('login-form') as HTMLFormElement;
       const errEl = document.getElementById('login-error')!;
       const btn = document.getElementById('login-submit') as HTMLButtonElement;
+      const userEl = document.getElementById('username') as HTMLInputElement;
+      const remEl = document.getElementById('remember') as HTMLInputElement;
+
+      try {
+        const savedUser = localStorage.getItem('famgath-remember-user');
+        if (savedUser && userEl) userEl.value = savedUser;
+      } catch {}
 
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         errEl.classList.add('hidden');
         btn.disabled = true;
         const fd = new FormData(form);
+        const remember = Boolean(remEl?.checked);
+        const username = String(fd.get('username') || '');
         try {
           const res = await fetch('/api/admin/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              username: fd.get('username'),
+              username,
               password: fd.get('password'),
+              remember,
             }),
           });
           const data = await res.json();
@@ -122,6 +143,10 @@ const settings = await getSiteSettings();
             btn.disabled = false;
             return;
           }
+          try {
+            if (remember) localStorage.setItem('famgath-remember-user', username);
+            else localStorage.removeItem('famgath-remember-user');
+          } catch {}
           window.location.href = '/admin';
         } catch {
           errEl.textContent = 'Koneksi ke server gagal.';
