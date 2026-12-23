@@ -107,7 +107,7 @@ const navItems = [
           </a>
 
           {admin && (
-            <div class="flex items-center gap-2.5 pl-1">
+            <div class="flex items-center gap-2 pl-1">
               <div class="hidden sm:block text-right leading-tight">
                 <div class="text-[13px] font-medium text-[var(--adm-text)]">{admin.display_name}</div>
                 <div class="text-[11px] text-[var(--adm-muted)]">@{admin.username}</div>
@@ -119,6 +119,16 @@ const navItems = [
               >
                 {admin.display_name.slice(0, 2).toUpperCase()}
               </a>
+              <button
+                type="button"
+                data-admin-logout
+                title="Keluar dari admin"
+                aria-label="Keluar dari admin"
+                class="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--adm-pill)] px-3 sm:px-4 text-xs font-medium text-[var(--adm-muted)] border border-[var(--adm-hair)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Icon name="ph:sign-out-bold" class="h-4 w-4" />
+                <span class="hidden sm:inline">Keluar</span>
+              </button>
             </div>
           )}
         </div>
@@ -180,15 +190,6 @@ const navItems = [
           </div>
 
           <div class="flex flex-col items-center gap-2.5 pt-8">
-            <button
-              type="button"
-              id="admin-logout-btn"
-              title="Keluar"
-              aria-label="Keluar dari admin"
-              class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer"
-            >
-              <Icon name="ph:sign-out-bold" class="h-4 w-4" />
-            </button>
             <a
               href="/admin/anggota?tambah=1"
               title="Tambah Anggota Baru"
@@ -262,9 +263,14 @@ const navItems = [
         btn.addEventListener('click', () => applyAdmTheme(btn.dataset.admTheme || 'dark'));
       });
 
-      document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
-        await fetch('/api/admin/logout', { method: 'POST' });
-        window.location.href = '/admin/login';
+      document.querySelectorAll<HTMLButtonElement>('[data-admin-logout]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await fetch('/api/admin/logout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          });
+          window.location.href = '/admin/login';
+        });
       });
     </script>
   </body>

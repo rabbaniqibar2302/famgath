@@ -90,6 +90,16 @@ const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
             <span class="text-[var(--adm-muted)]">Target Server</span>
             <span class="text-[var(--adm-text)]">Debian 1GB RAM / 1 Core</span>
           </div>
+          <div class="pt-3 border-t border-[var(--adm-hair)]">
+            <button
+              type="button"
+              data-admin-logout
+              class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--adm-pill)] px-4 py-2.5 text-xs font-bold text-[var(--adm-text)] border border-[var(--adm-hair)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer"
+            >
+              <Icon name="ph:sign-out-bold" class="h-4 w-4" />
+              <span>Keluar dari Admin</span>
+            </button>
+          </div>
         </div>
       </section>
 
