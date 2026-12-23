@@ -81,6 +81,15 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
           Tutup
         </button>
       </div>
+
+      <!-- Switch directly to dedicated full-expanded top-to-bottom page -->
+      <a
+        href="/silsilah"
+        class="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3.5 py-2 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors whitespace-nowrap"
+      >
+        <Icon name="ph:arrows-out-line-vertical-bold" class="h-3.5 w-3.5" />
+        <span>Mode Full</span>
+      </a>
     </div>
   </div>
 

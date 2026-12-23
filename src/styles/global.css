@@ -244,6 +244,23 @@ html.lenis body {
   }
 }
 
+/* Clean print layout for full lineage page */
+@media print {
+  header,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .seamless-surface {
+    box-shadow: none !important;
+    border: 1px solid #e5e7eb !important;
+  }
+}
+
 /* Seamless sliding navbar pill indicator */
 .nav-pill-group {
   position: relative;

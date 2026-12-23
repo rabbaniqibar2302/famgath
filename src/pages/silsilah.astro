@@ -1,35 +1,211 @@
 ---
 import PublicLayout from '../layouts/PublicLayout.astro';
-import TreeViewer from '../components/TreeViewer.astro';
-import { getSiteSettings, getAllMembers, getAllRelations, buildFamilyForest } from '../lib/family';
+import TreeNodeFull from '../components/TreeNodeFull.astro';
+import { Icon } from 'astro-icon/components';
+import {
+  getSiteSettings,
+  getAllMembers,
+  getAllRelations,
+  getAllEvents,
+  buildFamilyForest,
+  computeFamilyStats,
+} from '../lib/family';
 
-const [settings, members, relations] = await Promise.all([
+const [settings, members, relations, events] = await Promise.all([
   getSiteSettings(),
   getAllMembers(),
   getAllRelations(),
+  getAllEvents(),
 ]);
 
 const forest = buildFamilyForest(members, relations, settings.root_member_id);
+const stats = computeFamilyStats(members, relations, events);
+const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk').trim())));
 ---
 
 <PublicLayout
-  title={`Silsilah | famgath`}
-  description={`Jelajahi susunan silsilah ${settings.family_name}`}
+  title={`Silsilah Lengkap | famgath`}
+  description={`Seluruh silsilah ${settings.family_name} terbuka penuh dari atas ke bawah.`}
   familyName={settings.family_name}
   activeNav="silsilah"
 >
-  <section class="mx-auto max-w-4xl px-4 pt-10 pb-20 sm:px-6">
-    <div data-gsap="hero" class="mb-7">
-      <h1 class="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
-        Silsilah Keluarga
-      </h1>
-      <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
-        Ketuk panah di samping nama untuk membuka atau menutup cabang keturunan.
-      </p>
+  <section class="mx-auto max-w-4xl px-4 pt-10 pb-24 sm:px-6">
+    <!-- Clean Header + Mode Switcher (Dropdown vs Full) -->
+    <div data-gsap="hero" class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-7">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          Silsilah Lengkap
+        </h1>
+        <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
+          Seluruh {stats.totalMembers} anggota dari Generasi 1 sampai {stats.generationsCount}, terbuka penuh tanpa dropdown.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 print:hidden">
+        <!-- Segmented Mode Switch -->
+        <div class="inline-flex items-center rounded-full bg-[var(--surface-muted)]/85 p-1" role="group" aria-label="Mode tampilan silsilah">
+          <a
+            href="/#pohon"
+            class="rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+          >
+            Dropdown
+          </a>
+          <span
+            aria-current="page"
+            class="rounded-full bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-sm whitespace-nowrap"
+          >
+            Mode Full
+          </span>
+        </div>
+
+        <button
+          type="button"
+          id="print-tree-btn"
+          title="Cetak atau simpan PDF"
+          class="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--surface-muted)]/85 px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
+        >
+          <Icon name="ph:printer-bold" class="h-3.5 w-3.5" />
+          <span>Cetak / PDF</span>
+        </button>
+      </div>
     </div>
 
-    <div data-gsap="fade-up">
-      <TreeViewer forest={forest} members={members} defaultOpenDepth={4} showSearch={true} />
+    <!-- Search & Branch Filter -->
+    <div data-full-controls class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between mb-6 print:hidden">
+      <div class="seamless-surface flex items-center gap-2 rounded-full pl-4 pr-3 py-2.5 w-full sm:max-w-xs">
+        <Icon name="ph:magnifying-glass-bold" class="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+        <input
+          type="search"
+          id="full-tree-search"
+          placeholder="Cari nama atau panggilan..."
+          class="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+        />
+        <span
+          id="full-match-count"
+          class="hidden rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] whitespace-nowrap tnum"
+        ></span>
+      </div>
+
+      {branches.length > 1 && (
+        <div class="inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)]/85 p-1 overflow-x-auto no-scrollbar max-w-full">
+          <button
+            type="button"
+            data-full-branch="all"
+            data-selected="true"
+            class="full-branch-pill rounded-full px-3 py-1.5 text-xs font-medium bg-[var(--surface)] text-[var(--text-primary)] shadow-sm transition-all cursor-pointer whitespace-nowrap"
+          >
+            Semua
+          </button>
+          {branches.slice(0, 4).map((b) => (
+            <button
+              type="button"
+              data-full-branch={b.toLowerCase()}
+              data-selected="false"
+              class="full-branch-pill rounded-full px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
+            >
+              {b.replace(/^Cabang\s+/i, '')}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <!-- Full Expanded Top-to-Bottom Family Tree (zero dropdowns!) -->
+    <div id="full-tree-wrap" data-gsap="fade-up">
+      {forest.length > 0 ? (
+        <ul class="dtree-root space-y-3">
+          {forest.map((rootNode) => (
+            <TreeNodeFull node={rootNode} depth={0} />
+          ))}
+        </ul>
+      ) : (
+        <div class="seamless-surface rounded-3xl py-16 px-6 text-center text-[var(--text-muted)]">
+          <p class="text-base font-medium text-[var(--text-primary)]">Belum ada data silsilah</p>
+        </div>
+      )}
+      <p id="full-tree-empty" class="hidden py-10 text-center text-sm text-[var(--text-muted)]">
+        Tidak ada anggota yang cocok dengan pencarian.
+      </p>
     </div>
   </section>
 </PublicLayout>
+
+<script>
+  document.getElementById('print-tree-btn')?.addEventListener('click', () => window.print());
+
+  const searchInput = document.getElementById('full-tree-search') as HTMLInputElement | null;
+  const matchCountEl = document.getElementById('full-match-count');
+  const emptyEl = document.getElementById('full-tree-empty');
+  const pills = document.querySelectorAll<HTMLButtonElement>('[data-full-branch]');
+  const allItems = Array.from(document.querySelectorAll<HTMLElement>('[data-full-item]'));
+
+  function applyFullFilters() {
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const activePill = document.querySelector<HTMLButtonElement>('.full-branch-pill[data-selected="true"]');
+    const branch = activePill?.dataset.fullBranch || 'all';
+
+    allItems.forEach((item) => {
+      item.style.display = '';
+      item.querySelector<HTMLElement>(':scope > .dtree-row')?.classList.remove('is-match');
+    });
+
+    if (!q && branch === 'all') {
+      matchCountEl?.classList.add('hidden');
+      emptyEl?.classList.add('hidden');
+      return;
+    }
+
+    const visibleSet = new Set<HTMLElement>();
+    let hits = 0;
+
+    allItems.forEach((item) => {
+      const text = item.dataset.memberSearch || '';
+      const b = item.dataset.memberBranch || 'induk';
+      const matchQ = !q || text.includes(q);
+      const matchB = branch === 'all' || b === branch || (branch !== 'all' && b === 'induk' && !q);
+      const isHit = matchQ && (branch === 'all' || b === branch);
+
+      if (isHit) {
+        hits++;
+        visibleSet.add(item);
+        if (q) item.querySelector<HTMLElement>(':scope > .dtree-row')?.classList.add('is-match');
+        let parent = item.parentElement?.closest<HTMLElement>('[data-full-item]') || null;
+        while (parent) {
+          visibleSet.add(parent);
+          parent = parent.parentElement?.closest<HTMLElement>('[data-full-item]') || null;
+        }
+      } else if (matchB && !q) {
+        visibleSet.add(item);
+      }
+    });
+
+    allItems.forEach((item) => {
+      item.style.display = visibleSet.has(item) ? '' : 'none';
+    });
+
+    if (matchCountEl) {
+      if (q) {
+        matchCountEl.textContent = `${hits} cocok`;
+        matchCountEl.classList.remove('hidden');
+      } else {
+        matchCountEl.classList.add('hidden');
+      }
+    }
+    emptyEl?.classList.toggle('hidden', hits > 0);
+  }
+
+  searchInput?.addEventListener('input', applyFullFilters);
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      pills.forEach((p) => {
+        p.dataset.selected = 'false';
+        p.classList.remove('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+        p.classList.add('text-[var(--text-secondary)]');
+      });
+      pill.dataset.selected = 'true';
+      pill.classList.add('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+      pill.classList.remove('text-[var(--text-secondary)]');
+      applyFullFilters();
+    });
+  });
+</script>
