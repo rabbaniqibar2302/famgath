@@ -1,0 +1,135 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { getSiteSettings, getAllMembers } from '../../lib/family';
+import { getActiveDriverLabel } from '../../lib/db';
+
+const [settings, members] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+]);
+const admin = Astro.locals.admin;
+const driverLabel = getActiveDriverLabel();
+const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
+---
+
+<AdminLayout title="Pengaturan" active="pengaturan" familyName={settings.family_name}>
+  <div class="mb-6">
+    <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)]">Pengaturan</h1>
+    <p class="mt-1 text-xs text-[var(--adm-muted)]">Identitas keluarga, keamanan admin tunggal, dan status server.</p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] lg:col-span-7">
+      <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-5">Identitas Silsilah &amp; Akun Admin</h2>
+      <form id="settings-form" class="space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-1.5 sm:col-span-2">
+            <label for="s-name" class="block text-xs text-[var(--adm-muted)]">Nama Keluarga</label>
+            <input id="s-name" name="family_name" required value={settings.family_name} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+          <div class="space-y-1.5 sm:col-span-2">
+            <label for="s-sub" class="block text-xs text-[var(--adm-muted)]">Subjudul</label>
+            <input id="s-sub" name="subtitle" required value={settings.subtitle} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+          <div class="space-y-1.5 sm:col-span-2">
+            <label for="s-tag" class="block text-xs text-[var(--adm-muted)]">Kalimat Pembuka</label>
+            <textarea id="s-tag" name="tagline" rows="2" required class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">{settings.tagline}</textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label for="s-root" class="block text-xs text-[var(--adm-muted)]">Leluhur Utama (Akar Pohon)</label>
+            <select id="s-root" name="root_member_id" class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
+              <option value="">Otomatis</option>
+              {members.map((m) => (
+                <option value={m.id} selected={settings.root_member_id === m.id}>{m.full_name} (G{m.generation})</option>
+              ))}
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label for="s-year" class="block text-xs text-[var(--adm-muted)]">Tahun Berdiri / Awal</label>
+            <input id="s-year" name="founded_year" type="number" value={settings.founded_year ?? ''} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+          <div class="space-y-1.5 sm:col-span-2">
+            <label for="s-loc" class="block text-xs text-[var(--adm-muted)]">Asal Daerah</label>
+            <input id="s-loc" name="location" value={settings.location ?? ''} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-[var(--adm-hair)] grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <label for="s-admin-name" class="block text-xs text-[var(--adm-muted)]">Nama Tampilan Admin</label>
+            <input id="s-admin-name" name="admin_display_name" value={admin?.display_name ?? 'Admin'} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="s-pass" class="block text-xs text-[var(--adm-muted)]">Ganti Kata Sandi (Opsional)</label>
+            <input id="s-pass" name="new_password" type="password" placeholder="Min. 8 karakter" class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+          </div>
+        </div>
+
+        <p id="s-msg" class="hidden rounded-2xl px-4 py-2.5 text-xs font-medium"></p>
+
+        <button type="submit" class="rounded-full bg-[#a4f14c] px-6 py-3 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer">
+          Simpan Pengaturan
+        </button>
+      </form>
+    </section>
+
+    <div class="space-y-4 lg:col-span-5">
+      <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
+        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-4">Status Server &amp; Database</h2>
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--adm-muted)]">Driver Database</span>
+            <span class="rounded-full bg-[#a4f14c]/18 px-3 py-0.5 text-xs font-bold text-[#a4f14c]">{driverLabel}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--adm-muted)]">Pemakaian RAM Proses</span>
+            <span class="font-bold text-[var(--adm-text)] tnum">{rssMB} MB</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--adm-muted)]">Target Server</span>
+            <span class="text-[var(--adm-text)]">Debian 1GB RAM / 1 Core</span>
+          </div>
+        </div>
+      </section>
+
+      <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
+        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-3">Cadangkan Data</h2>
+        <p class="text-xs leading-relaxed text-[var(--adm-muted)] mb-4">
+          Unduh salinan JSON lengkap seluruh anggota, relasi, dan momen keluarga kapan saja tanpa ketergantungan layanan cloud.
+        </p>
+        <a
+          href="/api/admin/export"
+          class="inline-flex items-center gap-2 rounded-full bg-[var(--adm-white)] px-5 py-2.5 text-xs font-bold text-[#070707] hover:opacity-90"
+        >
+          <Icon name="ph:download-simple-bold" class="h-4 w-4" />
+          <span>Unduh Backup JSON</span>
+        </a>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('settings-form') as HTMLFormElement;
+    const msgEl = document.getElementById('s-msg')!;
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries())),
+      });
+      const data = await res.json();
+      msgEl.classList.remove('hidden', 'bg-[#a4f14c]/18', 'text-[#a4f14c]', 'bg-[#ff8c28]/18', 'text-[#ff9f4d]');
+      if (!res.ok) {
+        msgEl.textContent = data.error || 'Gagal menyimpan.';
+        msgEl.classList.add('bg-[#ff8c28]/18', 'text-[#ff9f4d]');
+        return;
+      }
+      msgEl.textContent = 'Pengaturan berhasil disimpan.';
+      msgEl.classList.add('bg-[#a4f14c]/18', 'text-[#a4f14c]');
+      (document.getElementById('s-pass') as HTMLInputElement).value = '';
+    });
+  </script>
+</AdminLayout>

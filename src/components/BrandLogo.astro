@@ -1,0 +1,32 @@
+---
+interface Props {
+  label?: string;
+  markOnly?: boolean;
+  darkCircle?: boolean;
+}
+const { label = 'Waris', markOnly = false, darkCircle = false } = Astro.props;
+---
+
+<span class="inline-flex items-center gap-2.5 select-none">
+  <span
+    class:list={[
+      'inline-flex h-9 w-9 items-center justify-center rounded-full shrink-0',
+      darkCircle
+        ? 'bg-white text-[#070707]'
+        : 'bg-[var(--accent)] text-[var(--accent-ink)]',
+    ]}
+    aria-hidden="true"
+  >
+    <svg viewBox="0 0 24 24" fill="none" class="h-5 w-5">
+      <path d="M12 19V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      <path d="M12 14C8.8 14 6.5 11.8 6.5 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      <path d="M12 11.8C15.2 11.8 17.5 9.6 17.5 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      <circle cx="12" cy="6.2" r="2.2" fill="currentColor" />
+      <circle cx="6.5" cy="7.4" r="1.8" fill="currentColor" />
+      <circle cx="17.5" cy="5.4" r="1.8" fill="currentColor" />
+    </svg>
+  </span>
+  {!markOnly && (
+    <span class="text-[17px] font-bold tracking-tight">{label}</span>
+  )}
+</span>

@@ -1,0 +1,163 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { getSiteSettings, getAllMembers, getAllRelations } from '../../lib/family';
+
+const [settings, members, relations] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+  getAllRelations(),
+]);
+
+const memberMap = new Map(members.map((m) => [m.id, m]));
+const enriched = relations
+  .map((r) => ({
+    ...r,
+    a: memberMap.get(r.person_a_id),
+    b: memberMap.get(r.person_b_id),
+  }))
+  .filter((r) => r.a && r.b);
+
+const parentRels = enriched.filter((r) => r.type === 'parent');
+const spouseRels = enriched.filter((r) => r.type === 'spouse');
+---
+
+<AdminLayout title="Relasi" active="relasi" familyName={settings.family_name}>
+  <div class="mb-6">
+    <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)]">Relasi Keluarga</h1>
+    <p class="mt-1 text-xs text-[var(--adm-muted)] tnum">
+      {parentRels.length} hubungan orang tua-anak &middot; {spouseRels.length} pasangan suami-istri
+    </p>
+  </div>
+
+  <!-- Add New Relation Bento Card -->
+  <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] mb-6">
+    <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-4">Tambah Hubungan Baru</h2>
+    <form id="rel-form" class="grid grid-cols-1 gap-3 md:grid-cols-12 items-end">
+      <div class="md:col-span-3 space-y-1.5">
+        <label for="rel-type" class="block text-[11px] text-[var(--adm-muted)]">Jenis Relasi</label>
+        <select id="rel-type" name="type" class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
+          <option value="parent">Orang Tua &rarr; Anak</option>
+          <option value="spouse">Pasangan (Suami / Istri)</option>
+        </select>
+      </div>
+      <div class="md:col-span-3 space-y-1.5">
+        <label id="rel-a-label" for="rel-a" class="block text-[11px] text-[var(--adm-muted)]">Orang Tua</label>
+        <select id="rel-a" name="person_a_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
+          {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
+        </select>
+      </div>
+      <div class="md:col-span-3 space-y-1.5">
+        <label id="rel-b-label" for="rel-b" class="block text-[11px] text-[var(--adm-muted)]">Anak</label>
+        <select id="rel-b" name="person_b_id" required class="w-full h-11 rounded-2xl bg-[var(--adm-pill)] px-4 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]">
+          {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
+        </select>
+      </div>
+      <div class="md:col-span-3">
+        <button type="submit" class="h-11 w-full rounded-full bg-[#a4f14c] px-5 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer">
+          Hubungkan
+        </button>
+      </div>
+    </form>
+    <p id="rel-err" class="hidden mt-3 text-xs text-[#ff9f4d]"></p>
+  </section>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <!-- Spouse Links -->
+    <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[#ff8c28]">Pasangan ({spouseRels.length})</h2>
+      </div>
+      <div class="space-y-2.5">
+        {spouseRels.map((r) => (
+          <div class="flex items-center justify-between gap-3 rounded-2xl bg-[var(--adm-pill)] px-4 py-3 border border-[var(--adm-hair)]">
+            <div class="min-w-0 text-sm">
+              <span class="font-medium text-[var(--adm-text)]">{r.a?.nickname || r.a?.full_name}</span>
+              <span class="mx-2 text-[#ff8c28]">&amp;</span>
+              <span class="font-medium text-[var(--adm-text)]">{r.b?.nickname || r.b?.full_name}</span>
+            </div>
+            <button
+              type="button"
+              data-del-rel={r.id}
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer shrink-0"
+              title="Putus tautan"
+            >
+              <Icon name="ph:x-bold" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Parent-Child Links -->
+    <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[#a4f14c]">Orang Tua &rarr; Anak ({parentRels.length})</h2>
+      </div>
+      <div class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
+        {parentRels.map((r) => (
+          <div class="flex items-center justify-between gap-3 rounded-2xl bg-[var(--adm-pill)] px-4 py-3 border border-[var(--adm-hair)]">
+            <div class="min-w-0 text-sm">
+              <span class="text-[var(--adm-muted)]">{r.a?.nickname || r.a?.full_name}</span>
+              <span class="mx-2 text-[#a4f14c]">&rarr;</span>
+              <span class="font-medium text-[var(--adm-text)]">{r.b?.nickname || r.b?.full_name}</span>
+            </div>
+            <button
+              type="button"
+              data-del-rel={r.id}
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer shrink-0"
+              title="Hapus tautan"
+            >
+              <Icon name="ph:x-bold" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const typeSel = document.getElementById('rel-type') as HTMLSelectElement;
+    const labelA = document.getElementById('rel-a-label')!;
+    const labelB = document.getElementById('rel-b-label')!;
+    typeSel?.addEventListener('change', () => {
+      if (typeSel.value === 'spouse') {
+        labelA.textContent = 'Pasangan 1';
+        labelB.textContent = 'Pasangan 2';
+      } else {
+        labelA.textContent = 'Orang Tua';
+        labelB.textContent = 'Anak';
+      }
+    });
+
+    const form = document.getElementById('rel-form') as HTMLFormElement;
+    const errEl = document.getElementById('rel-err')!;
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      const fd = new FormData(form);
+      const res = await fetch('/api/admin/relations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(fd.entries())),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Gagal menyimpan relasi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-del-rel]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Hapus tautan relasi ini?')) return;
+        const res = await fetch(`/api/admin/relations/${encodeURIComponent(btn.dataset.delRel!)}`, {
+          method: 'DELETE',
+        });
+        if (res.ok) window.location.reload();
+      });
+    });
+  </script>
+</AdminLayout>

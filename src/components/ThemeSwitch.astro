@@ -1,0 +1,48 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  compact?: boolean;
+}
+const { compact = false } = Astro.props;
+---
+
+<div
+  class:list={[
+    'theme-switch inline-flex items-center rounded-full p-1 transition-colors',
+    compact ? 'bg-[var(--surface-muted)]/80' : 'bg-[var(--surface-muted)]',
+  ]}
+  role="group"
+  aria-label="Pilih tema tampilan"
+>
+  <button
+    type="button"
+    data-theme-btn="light"
+    title="Mode Terang"
+    aria-label="Mode Terang"
+    aria-pressed="false"
+    class="theme-btn inline-flex items-center justify-center rounded-full p-1.5 text-[var(--text-muted)] transition-all hover:text-[var(--text-primary)] data-[active=true]:bg-[var(--surface)] data-[active=true]:text-[var(--text-primary)] data-[active=true]:shadow-sm"
+  >
+    <Icon name="ph:sun-bold" class="h-3.5 w-3.5" />
+  </button>
+  <button
+    type="button"
+    data-theme-btn="auto"
+    title="Otomatis mengikuti sistem"
+    aria-label="Mode Otomatis"
+    aria-pressed="false"
+    class="theme-btn inline-flex items-center justify-center rounded-full p-1.5 text-[var(--text-muted)] transition-all hover:text-[var(--text-primary)] data-[active=true]:bg-[var(--surface)] data-[active=true]:text-[var(--text-primary)] data-[active=true]:shadow-sm"
+  >
+    <Icon name="ph:monitor-bold" class="h-3.5 w-3.5" />
+  </button>
+  <button
+    type="button"
+    data-theme-btn="dark"
+    title="Mode Gelap"
+    aria-label="Mode Gelap"
+    aria-pressed="false"
+    class="theme-btn inline-flex items-center justify-center rounded-full p-1.5 text-[var(--text-muted)] transition-all hover:text-[var(--text-primary)] data-[active=true]:bg-[var(--surface)] data-[active=true]:text-[var(--text-primary)] data-[active=true]:shadow-sm"
+  >
+    <Icon name="ph:moon-bold" class="h-3.5 w-3.5" />
+  </button>
+</div>

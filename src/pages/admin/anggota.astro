@@ -1,0 +1,402 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { getSiteSettings, getAllMembers, formatLifeYears, getInitials } from '../../lib/family';
+
+const [settings, members] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+]);
+
+const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk').trim())));
+const generations = Array.from(new Set(members.map((m) => m.generation))).sort((a, b) => a - b);
+---
+
+<AdminLayout title="Anggota" active="anggota" familyName={settings.family_name}>
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+    <div>
+      <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)]">Anggota</h1>
+      <p class="mt-1 text-xs text-[var(--adm-muted)] tnum">{members.length} anggota tercatat dalam silsilah</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative">
+        <Icon name="ph:magnifying-glass-bold" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--adm-muted)]" />
+        <input
+          id="member-search"
+          type="search"
+          placeholder="Cari nama / kota..."
+          class="h-10 w-52 rounded-full bg-[var(--adm-pill)] pl-10 pr-4 text-xs text-[var(--adm-text)] placeholder:text-[var(--adm-muted)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]"
+        />
+      </div>
+      <select
+        id="member-gen-filter"
+        class="h-10 rounded-full bg-[var(--adm-pill)] px-4 text-xs font-medium text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none cursor-pointer"
+      >
+        <option value="all">Semua Gen</option>
+        {generations.map((g) => (
+          <option value={String(g)}>Gen {g}</option>
+        ))}
+      </select>
+      <button
+        type="button"
+        id="open-add-member"
+        class="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#a4f14c] px-5 text-xs font-bold text-[#070707] hover:brightness-105 cursor-pointer whitespace-nowrap"
+      >
+        <Icon name="ph:plus-bold" class="h-3.5 w-3.5" />
+        <span>Tambah Anggota</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Clean Bento Grid of Members -->
+  <div id="members-grid" data-gsap="stagger" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+    {members.map((m) => (
+      <article
+        class="member-card rounded-[24px] bg-[var(--adm-card)] p-5 border border-[var(--adm-hair)] hover:bg-[var(--adm-card-hover)] transition-colors flex flex-col justify-between gap-4"
+        data-search={`${m.full_name} ${m.nickname || ''} ${m.current_city || ''} ${m.branch_name || ''}`.toLowerCase()}
+        data-gen={String(m.generation)}
+      >
+        <div class="flex items-start gap-3.5">
+          <span class="relative inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#1f261b] text-sm font-bold text-[#a4f14c] overflow-hidden shrink-0">
+            {m.photo_url ? (
+              <img src={m.photo_url} alt={m.full_name} class="h-full w-full object-cover" />
+            ) : (
+              getInitials(m.full_name)
+            )}
+          </span>
+          <div class="min-w-0 flex-1">
+            <h2 class="truncate text-sm font-bold text-[var(--adm-text)]">{m.full_name}</h2>
+            <p class="mt-0.5 text-xs text-[var(--adm-muted)] tnum">
+              Gen {m.generation} &middot; {m.branch_name || 'Induk'} &middot; {formatLifeYears(m)}
+            </p>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <span
+                class:list={[
+                  'rounded-full px-2.5 py-0.5 text-[10px] font-bold',
+                  m.is_alive ? 'bg-[#a4f14c]/18 text-[#a4f14c]' : 'bg-[#ff8c28]/18 text-[#ff8c28]',
+                ]}
+              >
+                {m.is_alive ? 'Hidup' : 'Wafat'}
+              </span>
+              {m.current_city && (
+                <span class="rounded-full bg-[var(--adm-pill)] px-2.5 py-0.5 text-[10px] text-[var(--adm-muted)] border border-[var(--adm-hair)]">
+                  {m.current_city}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-[var(--adm-hair)]">
+          <a
+            href={`/anggota/${encodeURIComponent(m.id)}`}
+            target="_blank"
+            class="text-xs font-medium text-[var(--adm-muted)] hover:text-[var(--adm-text)]"
+          >
+            Lihat publik
+          </a>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-edit-member={JSON.stringify(m)}
+              class="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--adm-pill)] px-3 text-xs font-medium text-[var(--adm-text)] hover:bg-[#a4f14c] hover:text-[#070707] transition-colors cursor-pointer"
+            >
+              <Icon name="ph:pencil-simple-bold" class="h-3 w-3" />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              data-delete-id={m.id}
+              data-delete-name={m.full_name}
+              title="Hapus anggota"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer"
+            >
+              <Icon name="ph:trash-bold" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <!-- Add / Edit Member Modal Drawer -->
+  <div id="member-modal" class="fixed inset-0 z-50 hidden items-center justify-end bg-black/60 backdrop-blur-[2px]">
+    <div
+      data-lenis-prevent
+      class="flex h-full w-full max-w-lg flex-col bg-[#121212] text-white shadow-2xl border-l border-white/10 overflow-y-auto"
+    >
+      <div class="flex items-center justify-between p-6 pb-4 border-b border-white/6">
+        <h2 id="modal-title" class="text-lg font-black uppercase tracking-tight">Tambah Anggota</h2>
+        <button
+          type="button"
+          id="close-member-modal"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#1e1e1e] text-[#a7aba7] hover:text-white cursor-pointer"
+        >
+          <Icon name="ph:x-bold" class="h-4 w-4" />
+        </button>
+      </div>
+
+      <form id="member-form" class="flex-1 p-6 space-y-4">
+        <input type="hidden" name="id" id="f-id" />
+        <input type="hidden" name="photo_url" id="f-photo-url" />
+
+        <!-- Photo upload -->
+        <div class="flex items-center gap-4 rounded-2xl bg-[#1a1a1a] p-4">
+          <div id="f-photo-preview" class="flex h-14 w-14 items-center justify-center rounded-full bg-[#252525] text-xs font-bold text-[#a4f14c] overflow-hidden shrink-0">
+            FOTO
+          </div>
+          <div class="flex-1 min-w-0">
+            <label for="f-photo-input" class="block text-xs font-medium text-white mb-1">Foto Profil (Opsional, maks 2 MB)</label>
+            <input
+              id="f-photo-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="block w-full text-xs text-[#9ea39e] file:mr-3 file:rounded-full file:border-0 file:bg-[#2a2a2a] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#a4f14c] hover:file:text-[#070707]"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="f-full-name" class="block text-xs font-medium text-[#9ea39e]">Nama Lengkap *</label>
+            <input id="f-full-name" name="full_name" required class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-nickname" class="block text-xs font-medium text-[#9ea39e]">Nama Panggilan</label>
+            <input id="f-nickname" name="nickname" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-gender" class="block text-xs font-medium text-[#9ea39e]">Jenis Kelamin *</label>
+            <select id="f-gender" name="gender" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]">
+              <option value="L">Laki-laki</option>
+              <option value="P">Perempuan</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-generation" class="block text-xs font-medium text-[#9ea39e]">Generasi *</label>
+            <input id="f-generation" name="generation" type="number" min="1" max="20" value="2" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-branch" class="block text-xs font-medium text-[#9ea39e]">Cabang Keluarga</label>
+            <input id="f-branch" name="branch_name" list="branch-suggestions" placeholder="Cabang Sulung" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+            <datalist id="branch-suggestions">
+              {branches.map((b) => <option value={b} />)}
+            </datalist>
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-birth-date" class="block text-xs font-medium text-[#9ea39e]">Tanggal Lahir</label>
+            <input id="f-birth-date" name="birth_date" type="text" placeholder="1995-08-24 atau 1995" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-is-alive" class="block text-xs font-medium text-[#9ea39e]">Status</label>
+            <select id="f-is-alive" name="is_alive" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]">
+              <option value="1">Masih Hidup</option>
+              <option value="0">Telah Wafat</option>
+            </select>
+          </div>
+          <div id="death-date-wrap" class="hidden space-y-1.5 sm:col-span-2">
+            <label for="f-death-date" class="block text-xs font-medium text-[#9ea39e]">Tanggal Wafat</label>
+            <input id="f-death-date" name="death_date" type="text" placeholder="YYYY-MM-DD atau YYYY" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-birth-place" class="block text-xs font-medium text-[#9ea39e]">Tempat Lahir</label>
+            <input id="f-birth-place" name="birth_place" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-current-city" class="block text-xs font-medium text-[#9ea39e]">Domisili</label>
+            <input id="f-current-city" name="current_city" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-occupation" class="block text-xs font-medium text-[#9ea39e]">Profesi / Aktivitas</label>
+            <input id="f-occupation" name="occupation" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="f-sort-order" class="block text-xs font-medium text-[#9ea39e]">Urutan Anak</label>
+            <input id="f-sort-order" name="sort_order" type="number" min="0" value="0" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]" />
+          </div>
+        </div>
+
+        <!-- Optional immediate relation linker (shown only on create) -->
+        <div id="quick-rel-wrap" class="rounded-2xl bg-[#1a1a1a] p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#9ea39e]">Tautkan Langsung (Opsional)</div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="f-parent-id" class="block text-[11px] text-[#8b8f8b] mb-1">Orang Tua</label>
+              <select id="f-parent-id" name="parent_id" class="w-full rounded-xl bg-[#252525] px-3 py-2 text-xs text-white">
+                <option value="">-- Tanpa tautan --</option>
+                {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="f-spouse-id" class="block text-[11px] text-[#8b8f8b] mb-1">Pasangan</label>
+              <select id="f-spouse-id" name="spouse_id" class="w-full rounded-xl bg-[#252525] px-3 py-2 text-xs text-white">
+                <option value="">-- Tanpa tautan --</option>
+                {members.map((m) => <option value={m.id}>{m.full_name} (G{m.generation})</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="f-bio" class="block text-xs font-medium text-[#9ea39e]">Cerita Singkat</label>
+          <textarea id="f-bio" name="bio" rows="3" class="w-full rounded-2xl bg-[#1c1c1c] px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#a4f14c]"></textarea>
+        </div>
+
+        <p id="member-form-error" class="hidden rounded-2xl bg-[#ff8c28]/15 px-4 py-2.5 text-xs text-[#ff9f4d]"></p>
+
+        <div class="flex items-center gap-3 pt-2">
+          <button
+            type="submit"
+            id="member-save-btn"
+            class="flex-1 rounded-full bg-[#a4f14c] px-5 py-3 text-sm font-bold text-[#070707] hover:brightness-105 cursor-pointer"
+          >
+            Simpan Anggota
+          </button>
+          <button
+            type="button"
+            id="cancel-member-modal"
+            class="rounded-full bg-[#1e1e1e] px-5 py-3 text-sm font-medium text-[#c5c9c5] hover:text-white cursor-pointer"
+          >
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const searchEl = document.getElementById('member-search') as HTMLInputElement;
+    const genFilter = document.getElementById('member-gen-filter') as HTMLSelectElement;
+    const cards = document.querySelectorAll<HTMLElement>('.member-card');
+
+    function filterCards() {
+      const q = (searchEl?.value || '').trim().toLowerCase();
+      const g = genFilter?.value || 'all';
+      cards.forEach((c) => {
+        const ms = !q || (c.dataset.search || '').includes(q);
+        const mg = g === 'all' || c.dataset.gen === g;
+        c.style.display = ms && mg ? '' : 'none';
+      });
+    }
+    searchEl?.addEventListener('input', filterCards);
+    genFilter?.addEventListener('change', filterCards);
+
+    const modal = document.getElementById('member-modal')!;
+    const form = document.getElementById('member-form') as HTMLFormElement;
+    const titleEl = document.getElementById('modal-title')!;
+    const errEl = document.getElementById('member-form-error')!;
+    const aliveSel = document.getElementById('f-is-alive') as HTMLSelectElement;
+    const deathWrap = document.getElementById('death-date-wrap')!;
+    const quickRelWrap = document.getElementById('quick-rel-wrap')!;
+    const photoInput = document.getElementById('f-photo-input') as HTMLInputElement;
+    const photoUrlInput = document.getElementById('f-photo-url') as HTMLInputElement;
+    const photoPreview = document.getElementById('f-photo-preview')!;
+
+    function openModal(mode: 'add' | 'edit', data?: any) {
+      form.reset();
+      errEl.classList.add('hidden');
+      const isEdit = mode === 'edit' && data;
+      titleEl.textContent = isEdit ? 'Edit Anggota' : 'Tambah Anggota';
+      quickRelWrap.classList.toggle('hidden', Boolean(isEdit));
+
+      (document.getElementById('f-id') as HTMLInputElement).value = isEdit ? data.id : '';
+      photoUrlInput.value = isEdit ? (data.photo_url || '') : '';
+      photoPreview.innerHTML = isEdit && data.photo_url
+        ? `<img src="${data.photo_url}" class="h-full w-full object-cover" />`
+        : 'FOTO';
+
+      if (isEdit) {
+        (document.getElementById('f-full-name') as HTMLInputElement).value = data.full_name || '';
+        (document.getElementById('f-nickname') as HTMLInputElement).value = data.nickname || '';
+        (document.getElementById('f-gender') as HTMLSelectElement).value = data.gender || 'L';
+        (document.getElementById('f-generation') as HTMLInputElement).value = String(data.generation || 1);
+        (document.getElementById('f-branch') as HTMLInputElement).value = data.branch_name || '';
+        (document.getElementById('f-birth-date') as HTMLInputElement).value = data.birth_date || '';
+        aliveSel.value = data.is_alive ? '1' : '0';
+        (document.getElementById('f-death-date') as HTMLInputElement).value = data.death_date || '';
+        (document.getElementById('f-birth-place') as HTMLInputElement).value = data.birth_place || '';
+        (document.getElementById('f-current-city') as HTMLInputElement).value = data.current_city || '';
+        (document.getElementById('f-occupation') as HTMLInputElement).value = data.occupation || '';
+        (document.getElementById('f-sort-order') as HTMLInputElement).value = String(data.sort_order || 0);
+        (document.getElementById('f-bio') as HTMLTextAreaElement).value = data.bio || '';
+      }
+      deathWrap.classList.toggle('hidden', aliveSel.value === '1');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    aliveSel?.addEventListener('change', () => {
+      deathWrap.classList.toggle('hidden', aliveSel.value === '1');
+    });
+
+    document.getElementById('open-add-member')?.addEventListener('click', () => openModal('add'));
+    document.getElementById('close-member-modal')?.addEventListener('click', closeModal);
+    document.getElementById('cancel-member-modal')?.addEventListener('click', closeModal);
+
+    // Handle photo upload
+    photoInput?.addEventListener('change', async () => {
+      const file = photoInput.files?.[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('photo', file);
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Gagal mengunggah foto.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      photoUrlInput.value = data.url;
+      photoPreview.innerHTML = `<img src="${data.url}" class="h-full w-full object-cover" />`;
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-edit-member]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const data = JSON.parse(btn.dataset.editMember || '{}');
+        openModal('edit', data);
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-delete-id]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteId!;
+        const name = btn.dataset.deleteName || 'anggota ini';
+        if (!confirm(`Hapus ${name} beserta seluruh relasinya?`)) return;
+        const res = await fetch(`/api/admin/members/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (res.ok) window.location.reload();
+        else alert('Gagal menghapus anggota.');
+      });
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      const fd = new FormData(form);
+      const id = String(fd.get('id') || '').trim();
+      const payload = Object.fromEntries(fd.entries());
+      const res = await fetch(id ? `/api/admin/members/${encodeURIComponent(id)}` : '/api/admin/members', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Gagal menyimpan data.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      window.location.reload();
+    });
+
+    // Auto-open modal / search from query string
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tambah') === '1') openModal('add');
+    if (params.get('cari') === '1') searchEl?.focus();
+  </script>
+</AdminLayout>

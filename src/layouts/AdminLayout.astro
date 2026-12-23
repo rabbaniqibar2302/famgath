@@ -1,0 +1,271 @@
+---
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+import '@fontsource/roboto/900.css';
+import '../styles/global.css';
+import { Icon } from 'astro-icon/components';
+import BrandLogo from '../components/BrandLogo.astro';
+
+interface Props {
+  title: string;
+  active?: 'ringkasan' | 'anggota' | 'relasi' | 'acara' | 'pengaturan';
+  familyName?: string;
+}
+
+const { title, active = 'ringkasan', familyName = 'Waris' } = Astro.props;
+const admin = Astro.locals.admin;
+
+const navItems = [
+  { key: 'ringkasan', href: '/admin', label: 'Ringkasan', icon: 'ph:squares-four-bold' },
+  { key: 'anggota', href: '/admin/anggota', label: 'Anggota', icon: 'ph:users-three-bold' },
+  { key: 'relasi', href: '/admin/relasi', label: 'Relasi', icon: 'ph:git-branch-bold' },
+  { key: 'acara', href: '/admin/acara', label: 'Acara', icon: 'ph:calendar-blank-bold' },
+] as const;
+---
+
+<!doctype html>
+<html lang="id" data-default-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} | Studio Admin {familyName}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      (function () {
+        try {
+          var mode = localStorage.getItem('waris-admin-theme') || 'dark';
+          var resolved = mode === 'auto'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.setAttribute('data-theme-mode', mode);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="admin-shell adm-respect-theme min-h-[100dvh] overflow-x-hidden">
+    <div class="mx-auto flex min-h-[100dvh] max-w-[1440px] flex-col px-3 py-4 sm:px-6 sm:py-5">
+      <!-- Top Horizontal Pill Bar (CHECK BOX reference style) -->
+      <header class="flex items-center justify-between gap-3 pb-6">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="/admin" class="shrink-0" title="Waris Studio Admin">
+            <BrandLogo markOnly darkCircle />
+          </a>
+
+          <nav class="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar" aria-label="Menu Admin">
+            {navItems.map((item) => (
+              <a
+                href={item.href}
+                class:list={[
+                  'inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-medium transition-all whitespace-nowrap',
+                  active === item.key
+                    ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                    : 'bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:bg-[var(--adm-card-hover)] hover:text-[var(--adm-text)]',
+                ]}
+              >
+                <Icon name={item.icon} class="h-4 w-4" />
+                <span>{item.label}</span>
+              </a>
+            ))}
+            <a
+              href="/admin/anggota?cari=1"
+              title="Cari Anggota"
+              aria-label="Cari Anggota"
+              class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:bg-[var(--adm-card-hover)] hover:text-[var(--adm-text)] transition-colors shrink-0"
+            >
+              <Icon name="ph:magnifying-glass-bold" class="h-4 w-4" />
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Compact theme toggle for admin (Dark / Light / Auto) -->
+          <div class="hidden sm:inline-flex items-center rounded-full bg-[var(--adm-pill)] p-1" role="group" aria-label="Tema admin">
+            <button type="button" data-adm-theme="light" title="Terang" class="rounded-full p-1.5 text-[var(--adm-muted)] hover:text-[var(--adm-text)] data-[active=true]:bg-[var(--adm-pill-active)] data-[active=true]:text-[var(--adm-pill-active-ink)] cursor-pointer transition-all">
+              <Icon name="ph:sun-bold" class="h-3.5 w-3.5" />
+            </button>
+            <button type="button" data-adm-theme="auto" title="Auto" class="rounded-full p-1.5 text-[var(--adm-muted)] hover:text-[var(--adm-text)] data-[active=true]:bg-[var(--adm-pill-active)] data-[active=true]:text-[var(--adm-pill-active-ink)] cursor-pointer transition-all">
+              <Icon name="ph:monitor-bold" class="h-3.5 w-3.5" />
+            </button>
+            <button type="button" data-adm-theme="dark" title="Gelap" class="rounded-full p-1.5 text-[var(--adm-muted)] hover:text-[var(--adm-text)] data-[active=true]:bg-[var(--adm-pill-active)] data-[active=true]:text-[var(--adm-pill-active-ink)] cursor-pointer transition-all">
+              <Icon name="ph:moon-bold" class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener"
+            title="Lihat halaman publik"
+            class="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--adm-pill)] px-3.5 text-xs font-medium text-[var(--adm-muted)] hover:text-[var(--adm-text)] transition-colors whitespace-nowrap"
+          >
+            <Icon name="ph:arrow-up-right-bold" class="h-3.5 w-3.5" />
+            <span>Publik</span>
+          </a>
+
+          {admin && (
+            <div class="flex items-center gap-2.5 pl-1">
+              <div class="hidden sm:block text-right leading-tight">
+                <div class="text-[13px] font-medium text-[var(--adm-text)]">{admin.display_name}</div>
+                <div class="text-[11px] text-[var(--adm-muted)]">@{admin.username}</div>
+              </div>
+              <a
+                href="/admin/pengaturan"
+                title="Pengaturan & Akun"
+                class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#a4f14c] text-[#070707] text-xs font-bold shrink-0"
+              >
+                {admin.display_name.slice(0, 2).toUpperCase()}
+              </a>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <!-- Main Frame: Floating Left Pill Icon Rail + Content Canvas -->
+      <div class="flex flex-1 gap-4 lg:gap-6 min-w-0">
+        <!-- Floating Left Vertical Pill Rail (CHECK BOX style) -->
+        <aside class="hidden md:flex flex-col items-center justify-between py-1 shrink-0" aria-label="Pintasan ikon admin">
+          <div class="flex flex-col items-center gap-2.5">
+            <a
+              href="/admin"
+              title="Ringkasan"
+              class:list={[
+                'inline-flex h-11 w-11 items-center justify-center rounded-full transition-all',
+                active === 'ringkasan'
+                  ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                  : 'bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:text-[var(--adm-text)]',
+              ]}
+            >
+              <Icon name="ph:heart-bold" class="h-4 w-4" />
+            </a>
+            <a
+              href="/admin/acara"
+              title="Acara & Momen"
+              class:list={[
+                'inline-flex h-11 w-11 items-center justify-center rounded-full transition-all',
+                active === 'acara'
+                  ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                  : 'bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:text-[var(--adm-text)]',
+              ]}
+            >
+              <Icon name="ph:calendar-dots-bold" class="h-4 w-4" />
+            </a>
+            <a
+              href="/admin/relasi"
+              title="Relasi Keluarga"
+              class:list={[
+                'inline-flex h-11 w-11 items-center justify-center rounded-full transition-all',
+                active === 'relasi'
+                  ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                  : 'bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:text-[var(--adm-text)]',
+              ]}
+            >
+              <Icon name="ph:graph-bold" class="h-4 w-4" />
+            </a>
+            <a
+              href="/admin/pengaturan"
+              title="Pengaturan"
+              class:list={[
+                'inline-flex h-11 w-11 items-center justify-center rounded-full transition-all',
+                active === 'pengaturan'
+                  ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                  : 'bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:text-[var(--adm-text)]',
+              ]}
+            >
+              <Icon name="ph:gear-six-bold" class="h-4 w-4" />
+            </a>
+          </div>
+
+          <div class="flex flex-col items-center gap-2.5 pt-8">
+            <button
+              type="button"
+              id="admin-logout-btn"
+              title="Keluar"
+              aria-label="Keluar dari admin"
+              class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer"
+            >
+              <Icon name="ph:sign-out-bold" class="h-4 w-4" />
+            </button>
+            <a
+              href="/admin/anggota?tambah=1"
+              title="Tambah Anggota Baru"
+              aria-label="Tambah Anggota Baru"
+              class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-text)] hover:bg-[#a4f14c] hover:text-[#070707] transition-colors"
+            >
+              <Icon name="ph:plus-bold" class="h-5 w-5" />
+            </a>
+          </div>
+        </aside>
+
+        <!-- Primary Admin Canvas -->
+        <main class="flex-1 min-w-0 pb-24 md:pb-6">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Pill Nav for Admin -->
+    <div class="fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 md:hidden">
+      <div class="flex items-center gap-1 rounded-full bg-[var(--adm-card)]/95 p-1.5 backdrop-blur-md shadow-2xl border border-[var(--adm-hair)]">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class:list={[
+              'inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors',
+              active === item.key
+                ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+                : 'text-[var(--adm-muted)]',
+            ]}
+          >
+            <Icon name={item.icon} class="h-4 w-4" />
+            <span class="hidden min-[400px]:inline">{item.label}</span>
+          </a>
+        ))}
+        <a
+          href="/admin/pengaturan"
+          class:list={[
+            'inline-flex items-center justify-center rounded-full p-2 transition-colors',
+            active === 'pengaturan'
+              ? 'bg-[var(--adm-pill-active)] text-[var(--adm-pill-active-ink)]'
+              : 'text-[var(--adm-muted)]',
+          ]}
+        >
+          <Icon name="ph:gear-six-bold" class="h-4 w-4" />
+        </a>
+      </div>
+    </div>
+
+    <script>
+      import { initMotion } from '../scripts/motion';
+      initMotion();
+
+      const ADMIN_THEME_KEY = 'waris-admin-theme';
+      function applyAdmTheme(mode: string) {
+        const resolved =
+          mode === 'auto'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.setAttribute('data-theme-mode', mode);
+        try { localStorage.setItem(ADMIN_THEME_KEY, mode); } catch {}
+        document.querySelectorAll<HTMLButtonElement>('[data-adm-theme]').forEach((btn) => {
+          btn.dataset.active = btn.dataset.admTheme === mode ? 'true' : 'false';
+        });
+      }
+      let current = 'dark';
+      try { current = localStorage.getItem(ADMIN_THEME_KEY) || 'dark'; } catch {}
+      applyAdmTheme(current);
+      document.querySelectorAll<HTMLButtonElement>('[data-adm-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => applyAdmTheme(btn.dataset.admTheme || 'dark'));
+      });
+
+      document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
+        await fetch('/api/admin/logout', { method: 'POST' });
+        window.location.href = '/admin/login';
+      });
+    </script>
+  </body>
+</html>

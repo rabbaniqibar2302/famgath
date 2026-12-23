@@ -1,0 +1,216 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import TreeViewer from '../components/TreeViewer.astro';
+import Avatar from '../components/Avatar.astro';
+import { Icon } from 'astro-icon/components';
+import {
+  getSiteSettings,
+  getAllMembers,
+  getAllRelations,
+  getAllEvents,
+  buildFamilyForest,
+  computeFamilyStats,
+  formatDateId,
+} from '../lib/family';
+
+const [settings, members, relations, events] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+  getAllRelations(),
+  getAllEvents(),
+]);
+
+const forest = buildFamilyForest(members, relations, settings.root_member_id);
+const stats = computeFamilyStats(members, relations, events);
+const categoryLabel: Record<string, string> = {
+  reuni: 'Reuni',
+  sejarah: 'Sejarah',
+  pernikahan: 'Pernikahan',
+  kelahiran: 'Kelahiran',
+  kenangan: 'Kenangan',
+};
+---
+
+<PublicLayout
+  title={`${settings.family_name} | ${settings.subtitle}`}
+  description={settings.tagline}
+  familyName={settings.family_name}
+  activeNav="beranda"
+>
+  <!-- Ultra-clean seamless hero (fits viewport cleanly, minimal text, max 4 elements) -->
+  <section class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 text-center">
+    <h1
+      data-gsap="hero"
+      class="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl leading-[1.06]"
+    >
+      {settings.family_name}
+    </h1>
+    <p
+      data-gsap="hero"
+      class="mx-auto mt-4 max-w-xl text-base text-[var(--text-secondary)] leading-relaxed sm:text-lg"
+    >
+      {settings.tagline}
+    </p>
+    <div data-gsap="hero" class="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href="/silsilah"
+        class="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:opacity-92 whitespace-nowrap"
+      >
+        <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
+        <span>Buka Pohon Penuh</span>
+      </a>
+      <a
+        href="#generasi"
+        class="seamless-surface inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-[var(--text-primary)] transition-transform active:scale-[0.98] hover:opacity-90 whitespace-nowrap"
+      >
+        <span>Lihat per Generasi</span>
+      </a>
+    </div>
+
+    <!-- Whisper-quiet inline counters (seamless, no boxes/borders) -->
+    <div
+      data-gsap="hero"
+      class="mx-auto mt-10 flex max-w-md flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm"
+    >
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.totalMembers}</span>
+        <span class="text-[var(--text-muted)]">Anggota</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.generationsCount}</span>
+        <span class="text-[var(--text-muted)]">Generasi</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.branches.length}</span>
+        <span class="text-[var(--text-muted)]">Cabang</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Seamless Interactive Family Tree (the heart of the page!) -->
+  <section id="pohon" data-gsap="fade-up" class="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
+    <TreeViewer forest={forest} members={members} compact={true} showSearch={true} />
+  </section>
+
+  <!-- Warm Editorial Story Block with real photo -->
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+    <div
+      data-gsap="fade-up"
+      class="seamless-surface overflow-hidden rounded-[32px] grid grid-cols-1 lg:grid-cols-12"
+    >
+      <div class="relative min-h-[260px] lg:col-span-7 overflow-hidden">
+        <img
+          src="/images/family-heritage.jpg"
+          alt={`Kebersamaan ${settings.family_name}`}
+          data-gsap="parallax"
+          loading="lazy"
+          decoding="async"
+          class="h-full w-full object-cover"
+        />
+      </div>
+      <div class="flex flex-col justify-center p-8 sm:p-10 lg:col-span-5">
+        <h2 class="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl leading-tight">
+          Satu akar, banyak cerita.
+        </h2>
+        <p class="mt-4 text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
+          Berawal dari {settings.location || 'kampung halaman tercinta'} sejak {settings.founded_year || 'generasi pertama'},
+          seluruh catatan keturunan dirapikan dalam satu halaman sederhana agar anak cucu selalu saling mengenal.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-2 text-xs text-[var(--text-muted)]">
+          <span class="rounded-full bg-[var(--surface-muted)] px-3.5 py-1.5 font-medium text-[var(--text-secondary)]">
+            {stats.aliveCount} masih bersama kita
+          </span>
+          <span class="rounded-full bg-[var(--surface-muted)] px-3.5 py-1.5 font-medium text-[var(--text-secondary)]">
+            {stats.totalSpousePairs} pasangan tercatat
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Browse by Generation (super simple horizontal pills + borderless member tiles) -->
+  <section id="generasi" class="mx-auto max-w-6xl px-4 sm:px-6 py-12">
+    <div data-gsap="fade-up" class="mb-8">
+      <h2 class="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+        Telusuri per Generasi
+      </h2>
+      <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
+        Pilih salah satu nama untuk membaca kisah dan hubungannya dalam keluarga.
+      </p>
+    </div>
+
+    <div class="space-y-10">
+      {stats.byGeneration.map((group) => (
+        <div data-gsap="fade-up">
+          <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-medium text-[var(--text-muted)]">
+              Generasi {group.generation}
+              <span class="ml-2 text-xs opacity-75 tnum">({group.total} anggota)</span>
+            </h3>
+          </div>
+          <div
+            data-gsap="stagger"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
+            {group.members.map((m) => (
+              <a
+                href={`/anggota/${encodeURIComponent(m.id)}`}
+                class="seamless-surface group flex items-center gap-3.5 rounded-2xl p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)]"
+              >
+                <Avatar name={m.full_name} gender={m.gender} photoUrl={m.photo_url} size="md" alive={m.is_alive === 1} />
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                    {m.full_name}
+                  </div>
+                  <div class="truncate text-xs text-[var(--text-muted)] mt-0.5">
+                    {m.current_city || m.branch_name || 'Induk'}
+                  </div>
+                </div>
+                <Icon
+                  name="ph:caret-right-bold"
+                  class="h-4 w-4 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Family Timeline / Cerita (clean borderless vertical cadence) -->
+  {events.length > 0 && (
+    <section id="cerita" class="mx-auto max-w-4xl px-4 sm:px-6 py-12">
+      <div data-gsap="fade-up" class="mb-8 text-center">
+        <h2 class="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          Jejak &amp; Momen Keluarga
+        </h2>
+        <p class="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
+          Catatan pertemuan, sejarah, dan peristiwa penting dari masa ke masa.
+        </p>
+      </div>
+
+      <div data-gsap="stagger" class="space-y-3">
+        {events.map((ev) => (
+          <article class="seamless-surface flex flex-col gap-3 rounded-3xl p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+            <div class="space-y-1.5 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]">
+                <span class="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-medium text-[var(--accent)]">
+                  {categoryLabel[ev.category] || ev.category}
+                </span>
+                {ev.location && <span>{ev.location}</span>}
+              </div>
+              <h3 class="text-base font-bold text-[var(--text-primary)] sm:text-lg">{ev.title}</h3>
+              {ev.description && (
+                <p class="text-sm leading-relaxed text-[var(--text-secondary)]">{ev.description}</p>
+              )}
+            </div>
+            <time class="text-xs font-medium text-[var(--text-muted)] sm:text-right whitespace-nowrap tnum pt-1">
+              {formatDateId(ev.event_date)}
+            </time>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
+</PublicLayout>

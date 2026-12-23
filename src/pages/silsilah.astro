@@ -1,0 +1,25 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import TreeViewer from '../components/TreeViewer.astro';
+import { getSiteSettings, getAllMembers, getAllRelations, buildFamilyForest } from '../lib/family';
+
+const [settings, members, relations] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+  getAllRelations(),
+]);
+
+const forest = buildFamilyForest(members, relations, settings.root_member_id);
+---
+
+<PublicLayout
+  title={`Pohon Silsilah | ${settings.family_name}`}
+  description={`Jelajahi pohon silsilah lengkap ${settings.family_name}`}
+  familyName={settings.family_name}
+  fullBleed={true}
+  activeNav="silsilah"
+>
+  <section class="pt-4 pb-20 sm:pb-4">
+    <TreeViewer forest={forest} members={members} compact={false} fullViewport={true} showSearch={true} />
+  </section>
+</PublicLayout>

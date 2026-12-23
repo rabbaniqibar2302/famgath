@@ -1,0 +1,100 @@
+---
+import type { FamilyTreeNode } from '../lib/family';
+import { formatLifeYears } from '../lib/family';
+import Avatar from './Avatar.astro';
+
+interface Props {
+  node: FamilyTreeNode;
+  compact?: boolean;
+}
+
+const { node, compact = false } = Astro.props;
+const p = node.primary;
+---
+
+<li>
+  <div class="couple-join flex items-center justify-center gap-0">
+    <!-- Primary member card (borderless seamless surface) -->
+    <button
+      type="button"
+      data-member-id={p.id}
+      data-member-name={p.full_name.toLowerCase()}
+      data-member-nick={(p.nickname || '').toLowerCase()}
+      data-member-branch={(p.branch_name || '').toLowerCase()}
+      data-member-gen={String(p.generation)}
+      class:list={[
+        'tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+        compact ? 'px-2.5 py-2 min-w-[144px]' : 'px-3 py-2.5 min-w-[172px]',
+      ]}
+    >
+      <Avatar
+        name={p.full_name}
+        gender={p.gender}
+        photoUrl={p.photo_url}
+        size={compact ? 'sm' : 'md'}
+        alive={p.is_alive === 1}
+      />
+      <div class="min-w-0 flex-1">
+        <div
+          class:list={[
+            'truncate font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors',
+            compact ? 'text-[12.5px] max-w-[100px]' : 'text-[13.5px] max-w-[125px]',
+          ]}
+        >
+          {p.nickname || p.full_name}
+        </div>
+        <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
+          {formatLifeYears(p)}
+        </div>
+      </div>
+    </button>
+
+    <!-- Attached spouse(s) -->
+    {node.spouses.map(({ member: s }) => (
+      <div class="flex items-center">
+        <span class="couple-join-line" aria-hidden="true"></span>
+        <button
+          type="button"
+          data-member-id={s.id}
+          data-member-name={s.full_name.toLowerCase()}
+          data-member-nick={(s.nickname || '').toLowerCase()}
+          data-member-branch={(s.branch_name || '').toLowerCase()}
+          data-member-gen={String(s.generation)}
+          class:list={[
+            'tree-node-card seamless-surface group flex items-center gap-2.5 rounded-2xl text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
+            compact ? 'px-2.5 py-2 min-w-[144px]' : 'px-3 py-2.5 min-w-[172px]',
+          ]}
+        >
+          <Avatar
+            name={s.full_name}
+            gender={s.gender}
+            photoUrl={s.photo_url}
+            size={compact ? 'sm' : 'md'}
+            alive={s.is_alive === 1}
+          />
+          <div class="min-w-0 flex-1">
+            <div
+              class:list={[
+                'truncate font-medium text-[var(--text-primary)] leading-tight group-hover:text-[var(--accent)] transition-colors',
+                compact ? 'text-[12.5px] max-w-[100px]' : 'text-[13.5px] max-w-[125px]',
+              ]}
+            >
+              {s.nickname || s.full_name}
+            </div>
+            <div class="mt-0.5 truncate text-[11px] text-[var(--text-muted)] tnum">
+              {formatLifeYears(s)}
+            </div>
+          </div>
+        </button>
+      </div>
+    ))}
+  </div>
+
+  {node.children.length > 0 && (
+    <ul>
+      {node.children.map((child) => (
+        <Astro.self node={child} compact={compact} />
+      ))}
+    </ul>
+  )}
+</li>

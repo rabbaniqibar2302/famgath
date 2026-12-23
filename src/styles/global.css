@@ -1,0 +1,289 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: "Roboto", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-leaf: #5fa634;
+  --color-leaf-bright: #75c442;
+  --color-lime-studio: #a1ed4f;
+  --color-amber-studio: #ff8c28;
+}
+
+:root {
+  /* Public Seamless Light (Rootly + Familymeet softness) */
+  --bg-canvas: #f4f7f8;
+  --bg-ambient-1: rgba(203, 228, 255, 0.55);
+  --bg-ambient-2: rgba(190, 232, 166, 0.42);
+  --surface: #ffffff;
+  --surface-soft: rgba(255, 255, 255, 0.72);
+  --surface-muted: #ebf0f2;
+  --text-primary: #141a16;
+  --text-secondary: #536058;
+  --text-muted: #76857b;
+  --accent: #5fa634;
+  --accent-strong: #4e8c29;
+  --accent-soft: rgba(95, 166, 52, 0.12);
+  --accent-ink: #ffffff;
+  --line-hair: rgba(20, 26, 22, 0.11);
+  --line-tree: rgba(20, 26, 22, 0.16);
+  --shadow-soft: 0 14px 40px -20px rgba(20, 38, 26, 0.12);
+  --shadow-float: 0 20px 50px -18px rgba(20, 38, 26, 0.16);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #090b0a;
+  --bg-ambient-1: rgba(45, 76, 36, 0.22);
+  --bg-ambient-2: rgba(34, 58, 72, 0.20);
+  --surface: #141715;
+  --surface-soft: rgba(20, 23, 21, 0.78);
+  --surface-muted: #1d211e;
+  --text-primary: #f2f5f3;
+  --text-secondary: #a2aea6;
+  --text-muted: #758279;
+  --accent: #a1ed4f;
+  --accent-strong: #b4f56c;
+  --accent-soft: rgba(161, 237, 79, 0.14);
+  --accent-ink: #0b0f0a;
+  --line-hair: rgba(255, 255, 255, 0.07);
+  --line-tree: rgba(255, 255, 255, 0.20);
+  --shadow-soft: 0 16px 40px -22px rgba(0, 0, 0, 0.65);
+  --shadow-float: 0 22px 54px -18px rgba(0, 0, 0, 0.78);
+  color-scheme: dark;
+}
+
+/* Admin Studio Tokens (faithful to CHECK BOX reference aesthetic) */
+.admin-shell {
+  --adm-bg: #050505;
+  --adm-card: #141414;
+  --adm-card-hover: #1a1a1a;
+  --adm-pill: #181818;
+  --adm-pill-active: #ffffff;
+  --adm-pill-active-ink: #070707;
+  --adm-text: #f6f6f4;
+  --adm-muted: #8b8f8b;
+  --adm-hair: rgba(255, 255, 255, 0.06);
+  --adm-lime: #a4f14c;
+  --adm-orange: #ff8c28;
+  --adm-white: #ffffff;
+  background-color: var(--adm-bg);
+  color: var(--adm-text);
+  color-scheme: dark;
+}
+
+[data-theme="light"] .admin-shell.adm-respect-theme {
+  --adm-bg: #eef1ef;
+  --adm-card: #ffffff;
+  --adm-card-hover: #f7f9f8;
+  --adm-pill: #ffffff;
+  --adm-pill-active: #111512;
+  --adm-pill-active-ink: #ffffff;
+  --adm-text: #111512;
+  --adm-muted: #667069;
+  --adm-hair: rgba(17, 21, 18, 0.07);
+  --adm-lime: #77c62b;
+  --adm-orange: #f07b1c;
+  --adm-white: #1c241e;
+  color-scheme: light;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+/* Soft seamless ambient sky + leaf backdrop (inspired by Rootly) */
+.ambient-canvas {
+  background-image:
+    radial-gradient(65% 45% at 15% 0%, var(--bg-ambient-1), transparent 72%),
+    radial-gradient(55% 42% at 88% 4%, var(--bg-ambient-2), transparent 70%);
+}
+
+.seamless-surface {
+  background-color: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.seamless-glass {
+  background-color: var(--surface-soft);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--shadow-float);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .seamless-glass {
+    background-color: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Tree connector geometry (pure CSS, ultra light, hairline seamless) */
+.tree-root,
+.tree-root ul {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  padding-top: 26px;
+  list-style: none;
+  margin: 0;
+  padding-left: 0;
+}
+
+.tree-root > li {
+  padding-top: 0;
+}
+
+.tree-root li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: 26px 12px 0 12px;
+}
+
+.tree-root > li {
+  padding-top: 0;
+}
+
+/* Horizontal sibling bar */
+.tree-root li::before,
+.tree-root li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 50%;
+  width: 50%;
+  height: 26px;
+  border-top: 1.5px solid var(--line-tree);
+  pointer-events: none;
+}
+
+.tree-root li::after {
+  right: auto;
+  left: 50%;
+  border-left: 1.5px solid var(--line-tree);
+}
+
+.tree-root li:only-child::after,
+.tree-root li:only-child::before {
+  display: none;
+}
+
+.tree-root li:only-child {
+  padding-top: 0;
+}
+
+.tree-root li:first-child::before,
+.tree-root li:last-child::after {
+  border: 0 none;
+}
+
+.tree-root li:last-child::before {
+  border-right: 1.5px solid var(--line-tree);
+  border-radius: 0 10px 0 0;
+}
+
+.tree-root li:first-child::after {
+  border-radius: 10px 0 0 0;
+}
+
+/* Single vertical stem down from parent */
+.tree-root ul::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 26px;
+  border-left: 1.5px solid var(--line-tree);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tree-root > li::before,
+.tree-root > li::after {
+  display: none !important;
+}
+
+/* Spouse horizontal joiner */
+.couple-join {
+  position: relative;
+}
+
+.couple-join-line {
+  width: 18px;
+  height: 1.5px;
+  background-color: var(--line-tree);
+  flex-shrink: 0;
+}
+
+/* Node highlight pulse when found via search */
+.tree-node-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.tree-node-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
+}
+
+.tree-node-card.is-match {
+  box-shadow: 0 0 0 2px var(--accent), var(--shadow-float);
+  transform: scale(1.03);
+}
+
+/* Lenis smooth scroll base */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Utility for tabular numeric alignment */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly where used */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

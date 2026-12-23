@@ -1,0 +1,134 @@
+---
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+import '@fontsource/roboto/900.css';
+import '../../styles/global.css';
+import { Icon } from 'astro-icon/components';
+import BrandLogo from '../../components/BrandLogo.astro';
+import { getSessionAdmin } from '../../lib/auth';
+import { getSiteSettings } from '../../lib/family';
+
+const existing = await getSessionAdmin(Astro.cookies);
+if (existing) {
+  return Astro.redirect('/admin');
+}
+const settings = await getSiteSettings();
+---
+
+<!doctype html>
+<html lang="id" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk Admin | {settings.family_name}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="admin-shell flex min-h-[100dvh] items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-[30px] bg-[#141414] p-7 sm:p-9 border border-white/5 shadow-2xl">
+      <div class="flex items-center justify-between mb-8">
+        <a href="/" class="inline-flex items-center gap-3">
+          <BrandLogo markOnly darkCircle />
+          <div>
+            <div class="text-sm font-bold tracking-wide uppercase text-white">Waris Studio</div>
+            <div class="text-xs text-[#8b8f8b]">{settings.family_name}</div>
+          </div>
+        </a>
+        <a
+          href="/"
+          class="inline-flex items-center gap-1 rounded-full bg-[#1f1f1f] px-3 py-1.5 text-xs text-[#a7aba7] hover:text-white transition-colors"
+        >
+          <Icon name="ph:arrow-left-bold" class="h-3 w-3" />
+          <span>Publik</span>
+        </a>
+      </div>
+
+      <h1 class="text-2xl font-black uppercase tracking-tight text-white">Masuk Admin</h1>
+      <p class="mt-2 text-sm text-[#8b8f8b]">
+        Khusus pengelola tunggal untuk memperbarui anggota, relasi, dan arsip keluarga.
+      </p>
+
+      <form id="login-form" class="mt-7 space-y-4">
+        <div class="space-y-2">
+          <label for="username" class="block text-xs font-medium uppercase tracking-wider text-[#9ea39e]">
+            Username
+          </label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autocomplete="username"
+            value=""
+            placeholder="admin"
+            class="w-full rounded-2xl bg-[#1d1d1d] px-4 py-3 text-sm text-white placeholder:text-[#666b66] focus:outline-none focus:ring-2 focus:ring-[#a4f14c]"
+          />
+        </div>
+        <div class="space-y-2">
+          <label for="password" class="block text-xs font-medium uppercase tracking-wider text-[#9ea39e]">
+            Kata Sandi
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••••"
+            class="w-full rounded-2xl bg-[#1d1d1d] px-4 py-3 text-sm text-white placeholder:text-[#666b66] focus:outline-none focus:ring-2 focus:ring-[#a4f14c]"
+          />
+        </div>
+
+        <p id="login-error" class="hidden rounded-2xl bg-[#ff8c28]/15 px-4 py-2.5 text-xs font-medium text-[#ff9f4d]"></p>
+
+        <button
+          type="submit"
+          id="login-submit"
+          class="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-[#a4f14c] px-5 py-3.5 text-sm font-bold text-[#070707] transition-transform active:scale-[0.98] hover:brightness-105 cursor-pointer"
+        >
+          <span>Masuk ke Studio</span>
+          <Icon name="ph:arrow-right-bold" class="h-4 w-4" />
+        </button>
+      </form>
+
+      <div class="mt-6 rounded-2xl bg-[#1a1a1a] px-4 py-3 text-[11.5px] leading-relaxed text-[#8b8f8b]">
+        Default lokal: username <code class="text-[#d6dad6]">admin</code> &middot; sandi <code class="text-[#d6dad6]">waris-admin-2026</code> (ubah segera di <strong class="text-white">Pengaturan</strong> atau via <code class="text-[#d6dad6]">.env</code>).
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('login-form') as HTMLFormElement;
+      const errEl = document.getElementById('login-error')!;
+      const btn = document.getElementById('login-submit') as HTMLButtonElement;
+
+      form?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errEl.classList.add('hidden');
+        btn.disabled = true;
+        const fd = new FormData(form);
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: fd.get('username'),
+              password: fd.get('password'),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            errEl.textContent = data.error || 'Gagal masuk.';
+            errEl.classList.remove('hidden');
+            btn.disabled = false;
+            return;
+          }
+          window.location.href = '/admin';
+        } catch {
+          errEl.textContent = 'Koneksi ke server gagal.';
+          errEl.classList.remove('hidden');
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

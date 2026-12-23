@@ -1,0 +1,447 @@
+---
+import type { FamilyTreeNode, FamilyMember } from '../lib/family';
+import { Icon } from 'astro-icon/components';
+import TreeNode from './TreeNode.astro';
+
+interface Props {
+  forest: FamilyTreeNode[];
+  members: FamilyMember[];
+  compact?: boolean;
+  fullViewport?: boolean;
+  showSearch?: boolean;
+}
+
+const {
+  forest,
+  members,
+  compact = false,
+  fullViewport = false,
+  showSearch = true,
+} = Astro.props;
+
+const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk').trim())));
+---
+
+<div
+  class:list={[
+    'tree-explorer relative w-full',
+    fullViewport ? 'h-[calc(100dvh-100px)] min-h-[540px]' : 'min-h-[460px]',
+  ]}
+  data-tree-explorer
+  data-lenis-prevent
+>
+  <!-- Floating minimal controls bar (borderless frosted pill) -->
+  <div class="pointer-events-none sticky top-20 z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 mb-3">
+    {showSearch && (
+      <div class="seamless-glass pointer-events-auto flex items-center gap-2 rounded-full pl-3.5 pr-2 py-1.5 w-full sm:w-auto sm:min-w-[270px]">
+        <Icon name="ph:magnifying-glass-bold" class="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+        <input
+          type="search"
+          data-tree-search
+          placeholder="Cari nama atau panggilan..."
+          class="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+        />
+        <span
+          data-tree-match-count
+          class="hidden rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] whitespace-nowrap tnum"
+        ></span>
+      </div>
+    )}
+
+    <div class="pointer-events-auto flex items-center gap-1.5 ml-auto">
+      {branches.length > 1 && (
+        <div class="seamless-glass hidden md:inline-flex items-center gap-1 rounded-full p-1">
+          <button
+            type="button"
+            data-branch-filter="all"
+            class="branch-pill rounded-full px-3 py-1 text-xs font-medium bg-[var(--surface)] text-[var(--text-primary)] shadow-sm transition-all cursor-pointer"
+          >
+            Semua
+          </button>
+          {branches.slice(0, 4).map((b) => (
+            <button
+              type="button"
+              data-branch-filter={b.toLowerCase()}
+              class="branch-pill rounded-full px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer whitespace-nowrap"
+            >
+              {b.replace(/^Cabang\s+/i, '')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div class="seamless-glass inline-flex items-center gap-0.5 rounded-full p-1">
+        <button
+          type="button"
+          data-zoom-out
+          title="Perkecil"
+          aria-label="Perkecil pohon"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:minus-bold" class="h-3.5 w-3.5" />
+        </button>
+        <span data-zoom-label class="min-w-[44px] text-center text-xs font-medium text-[var(--text-secondary)] tnum">
+          100%
+        </span>
+        <button
+          type="button"
+          data-zoom-in
+          title="Perbesar"
+          aria-label="Perbesar pohon"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:plus-bold" class="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          data-zoom-reset
+          title="Pusatkan pohon"
+          aria-label="Pusatkan ulang tampilan"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+        >
+          <Icon name="ph:crosshair-bold" class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Pan & Zoom Canvas -->
+  <div
+    data-tree-viewport
+    class:list={[
+      'relative overflow-hidden rounded-[32px] cursor-grab active:cursor-grabbing select-none',
+      fullViewport ? 'h-[calc(100%-64px)] mx-2 sm:mx-4' : 'min-h-[440px] py-10',
+      'bg-[var(--surface-soft)]/55',
+    ]}
+    style="touch-action: none;"
+  >
+    <div
+      data-tree-stage
+      class="inline-flex min-w-full justify-center px-10 py-10 origin-top transition-transform duration-150 ease-out"
+    >
+      {forest.length > 0 ? (
+        <div class="flex flex-col items-center gap-14">
+          {forest.map((rootNode) => (
+            <ul class="tree-root">
+              <TreeNode node={rootNode} compact={compact} />
+            </ul>
+          ))}
+        </div>
+      ) : (
+        <div class="py-20 text-center text-[var(--text-muted)]">
+          <p class="text-base font-medium text-[var(--text-primary)]">Belum ada data silsilah</p>
+          <p class="mt-1 text-sm">Admin dapat menambahkan anggota pertama melalui panel pengelola.</p>
+        </div>
+      )}
+    </div>
+
+    <!-- Subtle hint inside bottom left -->
+    <div class="pointer-events-none absolute bottom-3 left-4 hidden sm:flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+      <Icon name="ph:hand-grabbing-bold" class="h-3.5 w-3.5" />
+      <span>Geser untuk melihat cabang, klik anggota untuk detail</span>
+    </div>
+  </div>
+
+  <!-- Seamless Slide-Over Member Quick View Drawer -->
+  <div
+    data-member-drawer-backdrop
+    class="fixed inset-0 z-50 hidden bg-black/30 backdrop-blur-[2px] opacity-0 transition-opacity duration-200"
+  ></div>
+  <aside
+    data-member-drawer
+    aria-label="Detail anggota keluarga"
+    data-lenis-prevent
+    class="seamless-surface fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col translate-x-full transition-transform duration-300 ease-out overflow-y-auto"
+  >
+    <div class="flex items-center justify-between p-5 pb-2">
+      <span class="text-xs font-medium text-[var(--text-muted)]">Profil Anggota</span>
+      <button
+        type="button"
+        data-drawer-close
+        aria-label="Tutup panel"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+      >
+        <Icon name="ph:x-bold" class="h-4 w-4" />
+      </button>
+    </div>
+    <div data-drawer-body class="flex-1 px-6 pb-8">
+      <!-- Populated dynamically via /api/members/[id] -->
+    </div>
+  </aside>
+</div>
+
+<script>
+  const explorers = document.querySelectorAll<HTMLElement>('[data-tree-explorer]');
+
+  explorers.forEach((root) => {
+    const viewport = root.querySelector<HTMLElement>('[data-tree-viewport]');
+    const stage = root.querySelector<HTMLElement>('[data-tree-stage]');
+    const zoomLabel = root.querySelector<HTMLElement>('[data-zoom-label]');
+    const btnIn = root.querySelector<HTMLButtonElement>('[data-zoom-in]');
+    const btnOut = root.querySelector<HTMLButtonElement>('[data-zoom-out]');
+    const btnReset = root.querySelector<HTMLButtonElement>('[data-zoom-reset]');
+    const searchInput = root.querySelector<HTMLInputElement>('[data-tree-search]');
+    const matchCountEl = root.querySelector<HTMLElement>('[data-tree-match-count]');
+    const branchPills = root.querySelectorAll<HTMLButtonElement>('[data-branch-filter]');
+    const drawer = root.querySelector<HTMLElement>('[data-member-drawer]');
+    const backdrop = root.querySelector<HTMLElement>('[data-member-drawer-backdrop]');
+    const drawerBody = root.querySelector<HTMLElement>('[data-drawer-body]');
+    const drawerClose = root.querySelector<HTMLButtonElement>('[data-drawer-close]');
+
+    if (!viewport || !stage) return;
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let isDragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+
+    function fitInitial() {
+      if (!viewport || !stage) return;
+      const vw = viewport.clientWidth;
+      const sw = stage.scrollWidth;
+      if (sw > vw && vw > 0) {
+        scale = Math.max(0.45, Math.min(1, (vw - 32) / sw));
+      } else {
+        scale = 1;
+      }
+      tx = 0;
+      ty = 0;
+      renderTransform(false);
+    }
+
+    function renderTransform(animate = true) {
+      if (!stage) return;
+      stage.style.transition = animate ? 'transform 180ms cubic-bezier(0.22,1,0.36,1)' : 'none';
+      stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    // Initial auto-fit after layout paints
+    requestAnimationFrame(() => requestAnimationFrame(fitInitial));
+
+    btnIn?.addEventListener('click', () => {
+      scale = Math.min(1.8, Number((scale + 0.15).toFixed(2)));
+      renderTransform(true);
+    });
+    btnOut?.addEventListener('click', () => {
+      scale = Math.max(0.35, Number((scale - 0.15).toFixed(2)));
+      renderTransform(true);
+    });
+    btnReset?.addEventListener('click', () => fitInitial());
+
+    // Wheel zoom when holding ctrl/meta or pinch
+    viewport.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          scale = Math.min(1.8, Math.max(0.35, Number((scale + delta).toFixed(2))));
+          renderTransform(false);
+        } else {
+          // Smooth pan inside canvas
+          e.preventDefault();
+          tx -= e.deltaX;
+          ty -= e.deltaY;
+          renderTransform(false);
+        }
+      },
+      { passive: false },
+    );
+
+    // Pointer drag pan
+    viewport.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      isDragging = true;
+      moved = false;
+      startX = e.clientX - tx;
+      startY = e.clientY - ty;
+      viewport.setPointerCapture(e.pointerId);
+    });
+
+    viewport.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const nx = e.clientX - startX;
+      const ny = e.clientY - startY;
+      if (Math.abs(nx - tx) > 3 || Math.abs(ny - ty) > 3) moved = true;
+      tx = nx;
+      ty = ny;
+      renderTransform(false);
+    });
+
+    const endDrag = () => {
+      isDragging = false;
+    };
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+
+    // Search highlight
+    const allNodeBtns = root.querySelectorAll<HTMLButtonElement>('[data-member-id]');
+    function applyFilters() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      const activeBranchBtn = root.querySelector<HTMLButtonElement>('.branch-pill[data-selected="true"]');
+      const branch = activeBranchBtn?.dataset.branchFilter || 'all';
+
+      let matchCount = 0;
+      allNodeBtns.forEach((btn) => {
+        const name = btn.dataset.memberName || '';
+        const nick = btn.dataset.memberNick || '';
+        const b = btn.dataset.memberBranch || '';
+        const matchQuery = !q || name.includes(q) || nick.includes(q);
+        const matchBranch = branch === 'all' || b === branch || b === 'induk';
+        btn.classList.toggle('is-match', Boolean(q && matchQuery && matchBranch));
+        btn.style.opacity = matchQuery && matchBranch ? '1' : '0.26';
+        if (q && matchQuery && matchBranch) matchCount++;
+      });
+
+      if (matchCountEl) {
+        if (q) {
+          matchCountEl.textContent = `${matchCount} cocok`;
+          matchCountEl.classList.remove('hidden');
+        } else {
+          matchCountEl.classList.add('hidden');
+        }
+      }
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+
+    branchPills.forEach((pill, i) => {
+      if (i === 0) pill.dataset.selected = 'true';
+      pill.addEventListener('click', () => {
+        branchPills.forEach((p) => {
+          p.dataset.selected = 'false';
+          p.classList.remove('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+          p.classList.add('text-[var(--text-secondary)]');
+        });
+        pill.dataset.selected = 'true';
+        pill.classList.add('bg-[var(--surface)]', 'text-[var(--text-primary)]', 'shadow-sm');
+        pill.classList.remove('text-[var(--text-secondary)]');
+        applyFilters();
+      });
+    });
+
+    // Quick member detail drawer
+    function closeDrawer() {
+      if (!drawer || !backdrop) return;
+      drawer.classList.add('translate-x-full');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => backdrop.classList.add('hidden'), 210);
+    }
+
+    function esc(str: string | null | undefined): string {
+      return (str || '').replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c),
+      );
+    }
+
+    async function openMemberDrawer(id: string) {
+      if (!drawer || !backdrop || !drawerBody) return;
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        drawer.classList.remove('translate-x-full');
+      });
+
+      drawerBody.innerHTML = `<div class="py-12 space-y-4 animate-pulse">
+        <div class="mx-auto h-20 w-20 rounded-full bg-[var(--surface-muted)]"></div>
+        <div class="mx-auto h-5 w-40 rounded-full bg-[var(--surface-muted)]"></div>
+        <div class="mx-auto h-3 w-24 rounded-full bg-[var(--surface-muted)]"></div>
+      </div>`;
+
+      try {
+        const res = await fetch(`/api/members/${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error('not found');
+        const data = await res.json();
+        const m = data.member;
+        const initials = (m.full_name || '?')
+          .replace(/\b(H\.|Hj\.|Ir\.|Dr\.|Drs\.|Raden|Prof\.)\s*/gi, '')
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w: string) => w[0]?.toUpperCase() || '')
+          .join('');
+        const avatarHtml = m.photo_url
+          ? `<img src="${esc(m.photo_url)}" alt="${esc(m.full_name)}" class="h-20 w-20 rounded-full object-cover mx-auto" />`
+          : `<div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full text-xl font-bold ${
+              m.gender === 'L'
+                ? 'bg-[#e1f1d6] text-[#336617] dark:bg-[#23321b] dark:text-[#b4f26e]'
+                : 'bg-[#e4effa] text-[#285380] dark:bg-[#1b2733] dark:text-[#9ccbff]'
+            }">${esc(initials)}</div>`;
+
+        const renderMiniList = (label: string, items: Array<{ id: string; full_name: string; nickname?: string }>) => {
+          if (!items.length) return '';
+          return `
+            <div class="pt-4">
+              <div class="text-xs font-medium text-[var(--text-muted)] mb-2">${label}</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${items
+                  .map(
+                    (item) => `
+                  <a href="/anggota/${encodeURIComponent(item.id)}"
+                     class="rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors">
+                    ${esc(item.nickname || item.full_name)}
+                  </a>`,
+                  )
+                  .join('')}
+              </div>
+            </div>`;
+        };
+
+        drawerBody.innerHTML = `
+          <div class="text-center pt-2">
+            ${avatarHtml}
+            <h3 class="mt-4 text-xl font-bold tracking-tight text-[var(--text-primary)]">${esc(m.full_name)}</h3>
+            <p class="mt-1 text-sm text-[var(--text-secondary)]">Generasi ${esc(String(m.generation))} &middot; ${esc(m.branch_name || 'Induk')}</p>
+            <div class="mt-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
+              m.is_alive
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'bg-[var(--surface-muted)] text-[var(--text-secondary)]'
+            }">
+              ${m.is_alive ? 'Masih Hidup' : 'Telah Wafat'}
+            </div>
+          </div>
+
+          <div class="mt-6 rounded-2xl bg-[var(--surface-muted)]/60 p-4 space-y-2.5 text-sm">
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Lahir</span><span class="font-medium text-right tnum">${esc(m.birth_date || '-')}</span></div>
+            ${!m.is_alive && m.death_date ? `<div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Wafat</span><span class="font-medium text-right tnum">${esc(m.death_date)}</span></div>` : ''}
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Domisili</span><span class="font-medium text-right">${esc(m.current_city || '-')}</span></div>
+            <div class="flex justify-between gap-4"><span class="text-[var(--text-muted)]">Profesi</span><span class="font-medium text-right">${esc(m.occupation || '-')}</span></div>
+          </div>
+
+          ${m.bio ? `<p class="mt-5 text-sm leading-relaxed text-[var(--text-secondary)]">${esc(m.bio)}</p>` : ''}
+
+          ${renderMiniList('Orang Tua', data.parents || [])}
+          ${renderMiniList('Pasangan', (data.spouses || []).map((s: any) => s.member))}
+          ${renderMiniList('Anak', data.children || [])}
+
+          <div class="mt-7">
+            <a href="/anggota/${encodeURIComponent(m.id)}"
+               class="flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[var(--accent-ink)] hover:opacity-92 transition-opacity">
+              Lihat Profil Lengkap
+            </a>
+          </div>
+        `;
+      } catch {
+        drawerBody.innerHTML = `<p class="py-10 text-center text-sm text-[var(--text-muted)]">Gagal memuat profil anggota.</p>`;
+      }
+    }
+
+    allNodeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (moved) return;
+        const id = btn.dataset.memberId;
+        if (id) openMemberDrawer(id);
+      });
+    });
+
+    drawerClose?.addEventListener('click', closeDrawer);
+    backdrop?.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+  });
+</script>

@@ -1,0 +1,219 @@
+---
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import Avatar from '../../components/Avatar.astro';
+import { Icon } from 'astro-icon/components';
+import {
+  getSiteSettings,
+  getAllMembers,
+  getAllRelations,
+  getAllEvents,
+  getMemberFamilyContext,
+  formatDateId,
+  calculateAge,
+} from '../../lib/family';
+
+const id = Astro.params.id || '';
+const [settings, members, relations, events] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+  getAllRelations(),
+  getAllEvents(),
+]);
+
+const ctx = getMemberFamilyContext(id, members, relations);
+if (!ctx) {
+  Astro.response.status = 404;
+}
+
+const relatedEvents = ctx ? events.filter((e) => e.member_ids.includes(ctx.member.id)) : [];
+---
+
+<PublicLayout
+  title={ctx ? `${ctx.member.full_name} | ${settings.family_name}` : `Anggota tidak ditemukan | ${settings.family_name}`}
+  familyName={settings.family_name}
+  activeNav="anggota"
+>
+  {!ctx ? (
+    <section class="mx-auto max-w-lg px-4 py-24 text-center">
+      <h1 class="text-2xl font-bold text-[var(--text-primary)]">Anggota tidak ditemukan</h1>
+      <p class="mt-2 text-sm text-[var(--text-secondary)]">Data yang Anda cari mungkin telah dihapus atau diperbarui.</p>
+      <a
+        href="/"
+        class="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-ink)]"
+      >
+        Kembali ke Beranda
+      </a>
+    </section>
+  ) : (
+    <section class="mx-auto max-w-2xl px-4 pt-8 pb-20 sm:px-6">
+      <div class="mb-6">
+        <a
+          href="/silsilah"
+          class="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)]/80 px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+        >
+          <Icon name="ph:arrow-left-bold" class="h-3.5 w-3.5" />
+          <span>Kembali ke Pohon</span>
+        </a>
+      </div>
+
+      <!-- Profile Hero Card (inspired by Familymeet's clean centered member header) -->
+      <div data-gsap="hero" class="seamless-surface rounded-[32px] p-7 sm:p-10 text-center">
+        <Avatar
+          name={ctx.member.full_name}
+          gender={ctx.member.gender}
+          photoUrl={ctx.member.photo_url}
+          size="xl"
+          alive={ctx.member.is_alive === 1}
+          class="mx-auto shadow-[var(--shadow-soft)]"
+        />
+        <h1 class="mt-5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          {ctx.member.full_name}
+        </h1>
+        <p class="mt-1.5 text-sm text-[var(--text-secondary)]">
+          {ctx.member.nickname ? `Panggilan: ${ctx.member.nickname} · ` : ''}
+          Generasi {ctx.member.generation} &middot; {ctx.member.branch_name || 'Induk'}
+        </p>
+
+        <!-- Clean Pill Tabs (Familymeet inspired) -->
+        <div class="mt-6 inline-flex items-center gap-1 rounded-full bg-[var(--surface-muted)] p-1" role="tablist">
+          <button
+            type="button"
+            data-tab-target="info"
+            class="profile-tab rounded-full px-4 py-1.5 text-xs font-medium bg-[var(--accent)] text-[var(--accent-ink)] transition-all cursor-pointer"
+          >
+            Info
+          </button>
+          <button
+            type="button"
+            data-tab-target="keluarga"
+            class="profile-tab rounded-full px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+          >
+            Keluarga
+          </button>
+          <button
+            type="button"
+            data-tab-target="cerita"
+            class="profile-tab rounded-full px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+          >
+            Cerita
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab: Info -->
+      <div data-tab-panel="info" class="mt-5 seamless-surface rounded-[28px] p-6 sm:p-8 space-y-3.5 text-sm">
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Status</span>
+          <span class="font-medium text-[var(--text-primary)]">
+            {ctx.member.is_alive ? 'Masih Hidup' : 'Telah Wafat'}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Jenis Kelamin</span>
+          <span class="font-medium text-[var(--text-primary)]">
+            {ctx.member.gender === 'L' ? 'Laki-laki' : 'Perempuan'}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Tanggal Lahir</span>
+          <span class="font-medium text-[var(--text-primary)] text-right tnum">{formatDateId(ctx.member.birth_date)}</span>
+        </div>
+        {!ctx.member.is_alive && (
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-[var(--text-muted)]">Tanggal Wafat</span>
+            <span class="font-medium text-[var(--text-primary)] text-right tnum">{formatDateId(ctx.member.death_date)}</span>
+          </div>
+        )}
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Usia</span>
+          <span class="font-medium text-[var(--text-primary)] tnum">{calculateAge(ctx.member)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Tempat Lahir</span>
+          <span class="font-medium text-[var(--text-primary)] text-right">{ctx.member.birth_place || '-'}</span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Domisili</span>
+          <span class="font-medium text-[var(--text-primary)] text-right">{ctx.member.current_city || '-'}</span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-[var(--text-muted)]">Profesi / Aktivitas</span>
+          <span class="font-medium text-[var(--text-primary)] text-right">{ctx.member.occupation || '-'}</span>
+        </div>
+      </div>
+
+      <!-- Tab: Keluarga -->
+      <div data-tab-panel="keluarga" class="mt-5 hidden space-y-4">
+        {[
+          { label: 'Orang Tua', items: ctx.parents },
+          { label: 'Pasangan', items: ctx.spouses.map((s) => s.member) },
+          { label: 'Saudara Kandung', items: ctx.siblings },
+          { label: 'Anak', items: ctx.children },
+        ].map((group) =>
+          group.items.length > 0 ? (
+            <div class="seamless-surface rounded-[26px] p-5 sm:p-6">
+              <h2 class="text-xs font-medium text-[var(--text-muted)] mb-3.5">{group.label}</h2>
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {group.items.map((relMember) => (
+                  <a
+                    href={`/anggota/${encodeURIComponent(relMember.id)}`}
+                    class="flex items-center gap-3 rounded-2xl bg-[var(--surface-muted)]/60 p-3 hover:bg-[var(--accent-soft)] transition-colors"
+                  >
+                    <Avatar name={relMember.full_name} gender={relMember.gender} photoUrl={relMember.photo_url} size="sm" alive={relMember.is_alive === 1} />
+                    <div class="min-w-0">
+                      <div class="truncate text-sm font-medium text-[var(--text-primary)]">{relMember.full_name}</div>
+                      <div class="text-xs text-[var(--text-muted)]">Gen {relMember.generation}</div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null,
+        )}
+      </div>
+
+      <!-- Tab: Cerita -->
+      <div data-tab-panel="cerita" class="mt-5 hidden space-y-4">
+        <div class="seamless-surface rounded-[26px] p-6 sm:p-7">
+          <h2 class="text-xs font-medium text-[var(--text-muted)] mb-3">Catatan Singkat</h2>
+          <p class="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
+            {ctx.member.bio || 'Belum ada cerita yang ditambahkan untuk anggota ini.'}
+          </p>
+        </div>
+        {relatedEvents.length > 0 && (
+          <div class="seamless-surface rounded-[26px] p-6 sm:p-7 space-y-4">
+            <h2 class="text-xs font-medium text-[var(--text-muted)]">Terkait dalam Peristiwa</h2>
+            {relatedEvents.map((ev) => (
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <div class="text-sm font-medium text-[var(--text-primary)]">{ev.title}</div>
+                  {ev.location && <div class="text-xs text-[var(--text-muted)] mt-0.5">{ev.location}</div>}
+                </div>
+                <span class="text-xs text-[var(--text-muted)] tnum whitespace-nowrap">{formatDateId(ev.event_date)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+</PublicLayout>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-tab-target]');
+  const panels = document.querySelectorAll<HTMLElement>('[data-tab-panel]');
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.tabTarget;
+      tabs.forEach((t) => {
+        const active = t.dataset.tabTarget === target;
+        t.classList.toggle('bg-[var(--accent)]', active);
+        t.classList.toggle('text-[var(--accent-ink)]', active);
+        t.classList.toggle('text-[var(--text-secondary)]', !active);
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('hidden', p.dataset.tabPanel !== target);
+      });
+    });
+  });
+</script>

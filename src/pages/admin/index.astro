@@ -1,0 +1,407 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { Icon } from 'astro-icon/components';
+import { getSiteSettings, getAllMembers, getAllRelations, getAllEvents, computeFamilyStats, getInitials } from '../../lib/family';
+
+const [settings, members, relations, events] = await Promise.all([
+  getSiteSettings(),
+  getAllMembers(),
+  getAllRelations(),
+  getAllEvents(),
+]);
+
+const stats = computeFamilyStats(members, relations, events);
+const alivePct = stats.totalMembers ? Math.round((stats.aliveCount / stats.totalMembers) * 100) : 0;
+const malePct = stats.totalMembers ? Math.round((stats.maleCount / stats.totalMembers) * 100) : 0;
+
+// Build dot matrix grid data (inspired by PRODUCT card dots in reference image 3)
+const dotCols = 14;
+const dotRows = 6;
+const matrixDots: Array<{ color: string; row: number; col: number }> = [];
+for (let c = 0; c < dotCols; c++) {
+  const filled = 2 + Math.round(((c * 3 + stats.totalMembers) % 5));
+  for (let r = 0; r < dotRows; r++) {
+    if (dotRows - r <= filled) {
+      let color = '#ffffff';
+      if ((c + r) % 4 === 0) color = '#a4f14c';
+      else if ((c * 2 + r) % 5 === 0) color = '#ff8c28';
+      else if (c % 2 === 1 && r < 4) color = 'var(--adm-white)';
+      matrixDots.push({ color, row: r, col: c });
+    }
+  }
+}
+
+// Build capsule comparison bars for SEBARAN GENERASI (exact visual grammar of bottom-left reference chart)
+const maxGenTotal = Math.max(1, ...stats.byGeneration.map((g) => g.total));
+
+// Build horizontal timeline bars for LINIMASA CABANG (exact visual grammar of right-side reference chart)
+const timelineBars = [
+  ...stats.branches.map((b, i) => ({
+    label: b.name.replace(/^Cabang\s+/i, ''),
+    sub: `${b.alive} hidup`,
+    count: b.total,
+    startPct: Math.min(48, i * 11),
+    widthPct: Math.max(30, Math.min(68, Math.round((b.total / Math.max(1, stats.totalMembers)) * 120) + 22)),
+    tone: i % 3 === 0 ? 'lime' : i % 3 === 1 ? 'orange' : 'white',
+    avatars: members.filter((m) => (m.branch_name || 'Induk') === b.name).slice(0, 4),
+  })),
+  ...stats.byGeneration.slice(0, 4).map((g, i) => ({
+    label: `Gen ${g.generation}`,
+    sub: `${g.spouses} pasangan`,
+    count: g.total,
+    startPct: Math.min(54, (i * 14) % 48),
+    widthPct: Math.max(28, Math.min(64, Math.round((g.total / maxGenTotal) * 48) + 22)),
+    tone: i % 3 === 0 ? 'white' : i % 3 === 1 ? 'lime' : 'orange',
+    avatars: g.members.slice(0, 4),
+  })),
+].slice(0, 8);
+
+// Polyline chart points for CARD 1 (growth by generation)
+const genPointsAlive = stats.byGeneration.map((g, i) => {
+  const x = stats.byGeneration.length <= 1 ? 120 : (i / (stats.byGeneration.length - 1)) * 220 + 10;
+  const y = 70 - (g.alive / maxGenTotal) * 52;
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}).join(' ');
+const genPointsTotal = stats.byGeneration.map((g, i) => {
+  const x = stats.byGeneration.length <= 1 ? 120 : (i / (stats.byGeneration.length - 1)) * 220 + 10;
+  const y = 70 - (g.total / maxGenTotal) * 52;
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+}).join(' ');
+
+const branchNames = stats.branches.map((b) => b.name);
+---
+
+<AdminLayout title="Ringkasan" active="ringkasan" familyName={settings.family_name}>
+  <!-- Header Row: Condensed bold title + Pill Filter Controls (CHECK BOX style) -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+    <div>
+      <h1 class="text-3xl font-black uppercase tracking-tight text-[var(--adm-text)] sm:text-[34px]">
+        {settings.family_name.replace(/^Keluarga\s+/i, '')}
+      </h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a
+        href="/admin/anggota?tambah=1"
+        class="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#a4f14c] px-4 text-xs font-bold text-[#070707] hover:brightness-105 transition-all whitespace-nowrap"
+      >
+        <Icon name="ph:plus-bold" class="h-3.5 w-3.5" />
+        <span>Tambah Anggota</span>
+      </a>
+      <select
+        id="dash-gen-filter"
+        aria-label="Filter generasi"
+        class="h-10 rounded-full bg-[var(--adm-pill)] px-4 text-xs font-medium text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c] cursor-pointer"
+      >
+        <option value="all">Generasi: Semua</option>
+        {stats.byGeneration.map((g) => (
+          <option value={String(g.generation)}>Generasi {g.generation}</option>
+        ))}
+      </select>
+      <select
+        id="dash-branch-filter"
+        aria-label="Filter cabang"
+        class="h-10 rounded-full bg-[var(--adm-pill)] px-4 text-xs font-medium text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c] cursor-pointer"
+      >
+        <option value="all">Cabang: Semua</option>
+        {branchNames.map((b) => (
+          <option value={b}>{b}</option>
+        ))}
+      </select>
+      <a
+        href="/admin/pengaturan"
+        title="Pengaturan"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--adm-pill)] text-[var(--adm-muted)] hover:text-[var(--adm-text)] border border-[var(--adm-hair)]"
+      >
+        <Icon name="ph:sliders-horizontal-bold" class="h-4 w-4" />
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Asymmetric Bento Grid (matches CHECK BOX reference composition exactly) -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <!-- Left Column (7 cols): 2 top cards + 1 wide bottom capsule chart -->
+    <div class="flex flex-col gap-4 lg:col-span-7">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <!-- Card 1: ANGGOTA (matches CUSTOMER reference card) -->
+        <section
+          data-gsap="bento"
+          class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] flex flex-col justify-between min-h-[230px]"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]">Anggota</h2>
+              <a href="/admin/anggota" class="text-[var(--adm-muted)] hover:text-[var(--adm-text)]" aria-label="Lihat semua anggota">
+                <Icon name="ph:dots-three-bold" class="h-5 w-5" />
+              </a>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#a4f14c]">
+                  <Icon name="ph:caret-up-fill" class="h-3 w-3" />
+                  <span>HIDUP</span>
+                </div>
+                <div id="kpi-alive-pct" class="text-3xl font-bold tracking-tight text-[var(--adm-text)] tnum">{alivePct}%</div>
+                <div id="kpi-alive-sub" class="mt-1 text-xs text-[var(--adm-muted)] tnum">{stats.aliveCount} anggota</div>
+              </div>
+              <div>
+                <div class="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#ff8c28]">
+                  <Icon name="ph:caret-down-fill" class="h-3 w-3" />
+                  <span>WAFAT</span>
+                </div>
+                <div id="kpi-total" class="text-3xl font-bold tracking-tight text-[var(--adm-text)] tnum">{stats.deceasedCount}</div>
+                <div id="kpi-total-sub" class="mt-1 text-xs text-[var(--adm-muted)] tnum">dari {stats.totalMembers} total</div>
+              </div>
+            </div>
+          </div>
+
+          <svg viewBox="0 0 240 80" class="mt-5 h-16 w-full overflow-visible" aria-hidden="true">
+            <polyline
+              fill="none"
+              stroke="#a4f14c"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              points={genPointsTotal}
+            />
+            <polyline
+              fill="none"
+              stroke="#ff8c28"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              points={genPointsAlive}
+            />
+          </svg>
+        </section>
+
+        <!-- Card 2: STRUKTUR (matches PRODUCT dot matrix reference card) -->
+        <section
+          data-gsap="bento"
+          class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] flex flex-col justify-between min-h-[230px]"
+        >
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]">Struktur</h2>
+              <a href="/admin/relasi" class="text-[var(--adm-muted)] hover:text-[var(--adm-text)]" aria-label="Kelola relasi">
+                <Icon name="ph:dots-three-bold" class="h-5 w-5" />
+              </a>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#a4f14c]">
+                  <Icon name="ph:caret-up-fill" class="h-3 w-3" />
+                  <span>GEN</span>
+                </div>
+                <div class="text-3xl font-bold tracking-tight text-[var(--adm-text)] tnum">{stats.generationsCount}</div>
+                <div class="mt-1 text-xs text-[var(--adm-muted)]">Tingkat keturunan</div>
+              </div>
+              <div>
+                <div class="mb-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#ff8c28]">
+                  <Icon name="ph:caret-up-fill" class="h-3 w-3" />
+                  <span>PRIA</span>
+                </div>
+                <div class="text-3xl font-bold tracking-tight text-[var(--adm-text)] tnum">{malePct}%</div>
+                <div class="mt-1 text-xs text-[var(--adm-muted)] tnum">{stats.totalSpousePairs} pasangan</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Iconic Dotted Matrix Visualization -->
+          <div class="mt-5 grid grid-cols-14 gap-1.5 items-end justify-items-center" aria-hidden="true">
+            {Array.from({ length: dotRows * dotCols }).map((_, idx) => {
+              const row = Math.floor(idx / dotCols);
+              const col = idx % dotCols;
+              const found = matrixDots.find((d) => d.row === row && d.col === col);
+              return (
+                <span
+                  class="h-2 w-2 rounded-full"
+                  style={found ? `background-color:${found.color}` : 'background-color: transparent;'}
+                ></span>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <!-- Card 4 (Bottom Wide): SEBARAN GENERASI (matches floating pill capsule chart in reference image 3) -->
+      <section
+        data-gsap="bento"
+        class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]"
+      >
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]">Sebaran Generasi &amp; Cabang</h2>
+          <a href="/admin/anggota" class="text-[var(--adm-muted)] hover:text-[var(--adm-text)]" aria-label="Buka anggota">
+            <Icon name="ph:dots-three-bold" class="h-5 w-5" />
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-7 gap-3 items-center py-2">
+          {[
+            ...stats.byGeneration.map((g) => ({
+              label: `G${g.generation}`,
+              topVal: g.alive,
+              midDot: true,
+              botVal: g.deceased || g.spouses,
+              topTone: 'lime',
+              botTone: g.deceased > 0 ? 'orange' : 'white',
+            })),
+            ...stats.branches.map((b) => ({
+              label: b.name.replace(/^Cabang\s+/i, '').slice(0, 6),
+              topVal: b.total,
+              midDot: true,
+              botVal: b.alive,
+              topTone: 'white',
+              botTone: 'orange',
+            })),
+          ].slice(0, 7).map((col) => {
+            const topH = Math.max(36, Math.min(84, col.topVal * 11 + 26));
+            const botH = Math.max(34, Math.min(72, col.botVal * 11 + 22));
+            return (
+              <div class="relative flex flex-col items-center gap-2 py-2">
+                <div class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--adm-hair)]" aria-hidden="true"></div>
+                <span
+                  class:list={[
+                    'relative z-10 inline-flex w-10 items-center justify-center rounded-full text-xs font-bold tnum',
+                    col.topTone === 'lime' && 'bg-[#a4f14c] text-[#070707]',
+                    col.topTone === 'orange' && 'bg-[#ff8c28] text-[#070707]',
+                    col.topTone === 'white' && 'bg-[var(--adm-white)] text-[#070707]',
+                  ]}
+                  style={`height:${topH}px`}
+                >
+                  {col.topVal}
+                </span>
+                <span class="relative z-10 h-2.5 w-2.5 rounded-full bg-[#ff8c28]" aria-hidden="true"></span>
+                <span
+                  class:list={[
+                    'relative z-10 inline-flex w-10 items-center justify-center rounded-full text-xs font-bold tnum',
+                    col.botTone === 'lime' && 'bg-[#a4f14c] text-[#070707]',
+                    col.botTone === 'orange' && 'bg-[#ff8c28] text-[#070707]',
+                    col.botTone === 'white' && 'bg-[var(--adm-white)] text-[#070707]',
+                  ]}
+                  style={`height:${botH}px`}
+                >
+                  {col.botVal}
+                </span>
+                <span class="relative z-10 mt-1 text-[10px] font-medium uppercase text-[var(--adm-muted)]">{col.label}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--adm-muted)]">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-[var(--adm-white)]"></span>
+              <span class="text-[var(--adm-text)] font-medium">Total</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#a4f14c]"></span>
+              <span class="text-[var(--adm-text)] font-medium">Hidup</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#ff8c28]"></span>
+              <span class="text-[var(--adm-text)] font-medium">Wafat / Aktif</span>
+            </span>
+          </div>
+          <span class="tnum">Total: <strong class="text-[var(--adm-text)]">{stats.totalMembers} anggota</strong></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Tall Column (5 cols): LINIMASA KELUARGA (exact PROJECTS TIMELINE capsule bar style!) -->
+    <section
+      data-gsap="bento"
+      class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] flex flex-col justify-between lg:col-span-5"
+    >
+      <div>
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)]">Linimasa Keluarga</h2>
+          <a href="/admin/acara" class="text-[var(--adm-muted)] hover:text-[var(--adm-text)]" aria-label="Kelola acara">
+            <Icon name="ph:dots-three-bold" class="h-5 w-5" />
+          </a>
+        </div>
+
+        <div class="space-y-4">
+          {timelineBars.map((bar) => (
+            <div class="grid grid-cols-[64px_1fr] items-center gap-3">
+              <span class="text-xs font-medium text-[var(--adm-muted)] truncate">{bar.label}</span>
+              <div class="relative h-9 flex items-center">
+                <!-- subtle vertical dashed guide -->
+                <div class="pointer-events-none absolute inset-0 flex justify-between px-2" aria-hidden="true">
+                  <span class="h-full border-l border-dashed border-[var(--adm-hair)]"></span>
+                  <span class="h-full border-l border-dashed border-[var(--adm-hair)]"></span>
+                  <span class="h-full border-l border-dashed border-[var(--adm-hair)]"></span>
+                </div>
+                <div
+                  data-gsap="bar"
+                  class:list={[
+                    'relative z-10 flex h-8 items-center justify-between rounded-full px-1.5 pr-3 text-[11px] font-bold shadow-sm',
+                    bar.tone === 'lime' && 'bg-[#a4f14c] text-[#070707]',
+                    bar.tone === 'orange' && 'bg-[#ff8c28] text-[#070707]',
+                    bar.tone === 'white' && 'bg-[var(--adm-white)] text-[#070707]',
+                  ]}
+                  style={`margin-left:${bar.startPct}%; width:${bar.widthPct}%;`}
+                >
+                  <div class="flex -space-x-1.5 overflow-hidden">
+                    {bar.avatars.map((m) => (
+                      <span
+                        title={m.full_name}
+                        class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#111512] text-[8px] font-bold text-white ring-1 ring-black/20"
+                      >
+                        {m.photo_url ? (
+                          <img src={m.photo_url} alt={m.full_name} class="h-full w-full rounded-full object-cover" />
+                        ) : (
+                          getInitials(m.full_name)
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <span class="ml-2 tnum">{bar.count}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="mt-7 pt-4 flex items-center justify-between text-xs text-[var(--adm-muted)] border-t border-[var(--adm-hair)]">
+        <div class="flex items-center gap-3.5">
+          <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#a4f14c]"></span>Cabang</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[#ff8c28]"></span>Generasi</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-[var(--adm-white)]"></span>Arsip</span>
+        </div>
+        <span class="tnum">Acara: <strong class="text-[var(--adm-text)]">{stats.totalEvents}</strong></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pass member summary for instant client-side filter preview -->
+  <script is:inline define:vars={{ compactMembers: members.map((m) => ({ gen: m.generation, branch: m.branch_name || 'Induk', alive: m.is_alive })) }}>
+    const genSel = document.getElementById('dash-gen-filter');
+    const brSel = document.getElementById('dash-branch-filter');
+    const alivePctEl = document.getElementById('kpi-alive-pct');
+    const aliveSubEl = document.getElementById('kpi-alive-sub');
+    const deadEl = document.getElementById('kpi-total');
+    const deadSubEl = document.getElementById('kpi-total-sub');
+
+    function updateFilter() {
+      const g = genSel ? genSel.value : 'all';
+      const b = brSel ? brSel.value : 'all';
+      const filtered = compactMembers.filter((m) => {
+        const mg = g === 'all' || String(m.gen) === g;
+        const mb = b === 'all' || m.branch === b;
+        return mg && mb;
+      });
+      const total = filtered.length;
+      const alive = filtered.filter((m) => m.alive === 1).length;
+      const dead = total - alive;
+      const pct = total ? Math.round((alive / total) * 100) : 0;
+      if (alivePctEl) alivePctEl.textContent = pct + '%';
+      if (aliveSubEl) aliveSubEl.textContent = alive + ' anggota';
+      if (deadEl) deadEl.textContent = String(dead);
+      if (deadSubEl) deadSubEl.textContent = 'dari ' + total + ' total';
+    }
+    genSel?.addEventListener('change', updateFilter);
+    brSel?.addEventListener('change', updateFilter);
+  </script>
+</AdminLayout>
