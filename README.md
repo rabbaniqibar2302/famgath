@@ -15,7 +15,7 @@ Aplikasi web silsilah keturunan keluarga yang ringan, cepat, self-hostable (tanp
 npm install
 npm run dev
 ```
-Jika `DATABASE_URL` belum disetel, aplikasi otomatis menggunakan fallback SQLite bawaan Node (`./data/famgath.db`) lengkap dengan data contoh **Keluarga Kartawijaya** (4 generasi, 17 anggota).
+Jika `DATABASE_URL` belum disetel, aplikasi otomatis menggunakan fallback SQLite bawaan Node (`./data/famgath.db`). Untuk mengisi data contoh (*Keluarga Kartawijaya*), jalankan dengan `SEED_DEMO_DATA=true npm run dev`.
 
 - Halaman publik: `http://localhost:4321/`
 - Pohon silsilah penuh: `http://localhost:4321/silsilah`

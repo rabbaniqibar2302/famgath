@@ -69,7 +69,11 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
     );
   }
 
-  // 3. Seed realistic Indonesian multi-generation family tree if members table is empty
+  // 3. Seed sample demo family ONLY when SEED_DEMO_DATA=true
+  // (prevents dummy Kartawijaya rows from reappearing after real data is cleared)
+  const shouldSeedDemo = process.env.SEED_DEMO_DATA === 'true';
+  if (!shouldSeedDemo) return;
+
   const membersCount = await db.query<{ cnt: string | number }>('SELECT COUNT(*) AS cnt FROM members');
   if (Number(membersCount.rows[0]?.cnt ?? 0) > 0) {
     // Backfill demo photos only for untouched default seed IDs still missing photo_url

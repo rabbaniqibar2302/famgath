@@ -93,18 +93,45 @@ const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
         </div>
       </section>
 
-      <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)]">
-        <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-3">Cadangkan Data</h2>
-        <p class="text-xs leading-relaxed text-[var(--adm-muted)] mb-4">
-          Unduh salinan JSON lengkap seluruh anggota, relasi, dan momen keluarga kapan saja tanpa ketergantungan layanan cloud.
-        </p>
-        <a
-          href="/api/admin/export"
-          class="inline-flex items-center gap-2 rounded-full bg-[var(--adm-white)] px-5 py-2.5 text-xs font-bold text-[#070707] hover:opacity-90"
-        >
-          <Icon name="ph:download-simple-bold" class="h-4 w-4" />
-          <span>Unduh Backup JSON</span>
-        </a>
+      <section data-gsap="bento" class="rounded-[26px] bg-[var(--adm-card)] p-6 border border-[var(--adm-hair)] space-y-4">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--adm-muted)] mb-2">Backup &amp; Pindahkan Data</h2>
+          <p class="text-xs leading-relaxed text-[var(--adm-muted)]">
+            Unduh salinan JSON untuk cadangan atau memindahkan data dari laptop ke PostgreSQL di server Debian.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <a
+            href="/api/admin/export"
+            class="inline-flex items-center gap-2 rounded-full bg-[var(--adm-white)] px-5 py-2.5 text-xs font-bold text-[#070707] hover:opacity-90"
+          >
+            <Icon name="ph:download-simple-bold" class="h-4 w-4" />
+            <span>Export JSON</span>
+          </a>
+
+          <label class="inline-flex items-center gap-2 rounded-full bg-[var(--adm-pill)] px-5 py-2.5 text-xs font-medium text-[var(--adm-text)] border border-[var(--adm-hair)] hover:bg-[#a4f14c] hover:text-[#070707] transition-colors cursor-pointer">
+            <Icon name="ph:upload-simple-bold" class="h-4 w-4" />
+            <span>Import JSON</span>
+            <input id="import-json-input" type="file" accept="application/json,.json" class="sr-only" />
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--adm-hair)]">
+          <p class="text-[11px] text-[var(--adm-muted)] mb-2.5">
+            Siap mulai mengisi data keluarga asli dari nol? Hapus semua anggota, relasi, dan acara dummy sekaligus (akun admin tetap aman).
+          </p>
+          <button
+            type="button"
+            id="reset-demo-btn"
+            class="inline-flex items-center gap-2 rounded-full bg-[#ff8c28]/15 px-4 py-2 text-xs font-bold text-[#ff9f4d] hover:bg-[#ff8c28] hover:text-[#070707] transition-colors cursor-pointer"
+          >
+            <Icon name="ph:trash-bold" class="h-3.5 w-3.5" />
+            <span>Kosongkan Semua Data</span>
+          </button>
+        </div>
+
+        <p id="data-msg" class="hidden rounded-2xl px-4 py-2.5 text-xs font-medium"></p>
       </section>
     </div>
   </div>
@@ -130,6 +157,60 @@ const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
       msgEl.textContent = 'Pengaturan berhasil disimpan.';
       msgEl.classList.add('bg-[#a4f14c]/18', 'text-[#a4f14c]');
       (document.getElementById('s-pass') as HTMLInputElement).value = '';
+    });
+
+    const dataMsg = document.getElementById('data-msg')!;
+    function showDataMsg(text: string, ok: boolean) {
+      dataMsg.textContent = text;
+      dataMsg.classList.remove('hidden', 'bg-[#a4f14c]/18', 'text-[#a4f14c]', 'bg-[#ff8c28]/18', 'text-[#ff9f4d]');
+      dataMsg.classList.add(ok ? 'bg-[#a4f14c]/18' : 'bg-[#ff8c28]/18', ok ? 'text-[#a4f14c]' : 'text-[#ff9f4d]');
+    }
+
+    document.getElementById('import-json-input')?.addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!confirm(`Import "${file.name}"? Data yang ada sekarang akan diganti dengan isi file backup ini.`)) {
+        input.value = '';
+        return;
+      }
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const res = await fetch('/api/admin/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showDataMsg(data.error || 'Gagal import JSON.', false);
+          return;
+        }
+        showDataMsg(
+          `Import berhasil (${data.counts.members} anggota, ${data.counts.relations} relasi, ${data.counts.events} acara). Memuat ulang...`,
+          true,
+        );
+        setTimeout(() => window.location.reload(), 900);
+      } catch {
+        showDataMsg('File JSON tidak valid atau gagal dibaca.', false);
+      } finally {
+        input.value = '';
+      }
+    });
+
+    document.getElementById('reset-demo-btn')?.addEventListener('click', async () => {
+      if (!confirm('Hapus SEMUA anggota, relasi, dan acara? Pastikan sudah Export JSON jika perlu cadangan.')) return;
+      const res = await fetch('/api/admin/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) {
+        showDataMsg('Gagal mengosongkan data.', false);
+        return;
+      }
+      showDataMsg('Semua data berhasil dikosongkan. Database siap diisi data keluarga asli!', true);
+      setTimeout(() => window.location.reload(), 900);
     });
   </script>
 </AdminLayout>
