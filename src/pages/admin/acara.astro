@@ -52,13 +52,14 @@ const catTone: Record<string, string> = {
             </button>
           </div>
           <div>
-            <label for="ev-photo-input" class="block text-xs text-[var(--adm-muted)] mb-1.5">Foto Acara (Opsional, maks 2 MB)</label>
+            <label for="ev-photo-input" class="block text-xs text-[var(--adm-muted)] mb-1.5">Foto Acara (Semua format gambar, maks 20 MB)</label>
             <input
               id="ev-photo-input"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               class="block w-full text-xs text-[var(--adm-muted)] file:mr-3 file:rounded-full file:border-0 file:bg-[#2a2a2a] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#a4f14c] hover:file:text-[#070707] cursor-pointer"
             />
+            <p id="ev-photo-status" class="mt-1 hidden text-[11px] text-[#a4f14c]"></p>
           </div>
         </div>
 
@@ -161,6 +162,8 @@ const catTone: Record<string, string> = {
   </div>
 
   <script>
+    import { uploadImageFile, formatBytes } from '../../scripts/imageUpload';
+
     const form = document.getElementById('ev-form') as HTMLFormElement;
     const formTitle = document.getElementById('ev-form-title')!;
     const cancelEditBtn = document.getElementById('ev-cancel-edit')!;
@@ -171,6 +174,7 @@ const catTone: Record<string, string> = {
     const photoPreview = document.getElementById('ev-photo-preview')!;
     const photoImg = document.getElementById('ev-photo-img') as HTMLImageElement;
     const removePhotoBtn = document.getElementById('ev-remove-photo')!;
+    const photoStatus = document.getElementById('ev-photo-status')!;
     const errEl = document.getElementById('ev-err')!;
 
     function setPreview(url: string) {
@@ -192,6 +196,8 @@ const catTone: Record<string, string> = {
       formTitle.textContent = 'Catat Momen Baru';
       submitBtn.textContent = 'Simpan Momen';
       cancelEditBtn.classList.add('hidden');
+      photoStatus.classList.add('hidden');
+      photoStatus.textContent = '';
       errEl.classList.add('hidden');
     }
 
@@ -205,16 +211,21 @@ const catTone: Record<string, string> = {
       const file = photoInput.files?.[0];
       if (!file) return;
       errEl.classList.add('hidden');
-      const fd = new FormData();
-      fd.append('photo', file);
-      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        errEl.textContent = data.error || 'Gagal mengunggah foto.';
+      photoStatus.classList.remove('hidden', 'text-[#ff9f4d]');
+      photoStatus.classList.add('text-[#a4f14c]');
+      photoStatus.textContent = 'Mengoptimalkan & mengunggah foto...';
+      try {
+        const result = await uploadImageFile(file);
+        setPreview(result.url);
+        photoStatus.textContent = `Foto siap disimpan (${formatBytes(result.sizeBytes)})`;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal mengunggah foto.';
+        photoStatus.classList.remove('text-[#a4f14c]');
+        photoStatus.classList.add('text-[#ff9f4d]');
+        photoStatus.textContent = message;
+        errEl.textContent = message;
         errEl.classList.remove('hidden');
-        return;
       }
-      setPreview(data.url);
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-edit-ev]').forEach((btn) => {

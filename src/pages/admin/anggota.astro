@@ -147,13 +147,14 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
             FOTO
           </div>
           <div class="flex-1 min-w-0">
-            <label for="f-photo-input" class="block text-xs font-medium text-white mb-1">Foto Profil (Opsional, maks 2 MB)</label>
+            <label for="f-photo-input" class="block text-xs font-medium text-white mb-1">Foto Profil (Semua format gambar, maks 20 MB)</label>
             <input
               id="f-photo-input"
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/*"
               class="block w-full text-xs text-[#9ea39e] file:mr-3 file:rounded-full file:border-0 file:bg-[#2a2a2a] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#a4f14c] hover:file:text-[#070707]"
             />
+            <p id="f-photo-status" class="mt-1 hidden text-[11px] text-[#a4f14c]"></p>
           </div>
         </div>
 
@@ -266,6 +267,8 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
   </div>
 
   <script>
+    import { uploadImageFile, formatBytes } from '../../scripts/imageUpload';
+
     const searchEl = document.getElementById('member-search') as HTMLInputElement;
     const genFilter = document.getElementById('member-gen-filter') as HTMLSelectElement;
     const cards = document.querySelectorAll<HTMLElement>('.member-card');
@@ -292,6 +295,7 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
     const photoInput = document.getElementById('f-photo-input') as HTMLInputElement;
     const photoUrlInput = document.getElementById('f-photo-url') as HTMLInputElement;
     const photoPreview = document.getElementById('f-photo-preview')!;
+    const photoStatus = document.getElementById('f-photo-status')!;
 
     function openModal(mode: 'add' | 'edit', data?: any) {
       form.reset();
@@ -305,6 +309,8 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
       photoPreview.innerHTML = isEdit && data.photo_url
         ? `<img src="${data.photo_url}" class="h-full w-full object-cover" />`
         : 'FOTO';
+      photoStatus.classList.add('hidden');
+      photoStatus.textContent = '';
 
       if (isEdit) {
         (document.getElementById('f-full-name') as HTMLInputElement).value = data.full_name || '';
@@ -339,21 +345,27 @@ const generations = Array.from(new Set(members.map((m) => m.generation))).sort((
     document.getElementById('close-member-modal')?.addEventListener('click', closeModal);
     document.getElementById('cancel-member-modal')?.addEventListener('click', closeModal);
 
-    // Handle photo upload
+    // Handle photo upload (supports any image format, auto-compresses in browser)
     photoInput?.addEventListener('change', async () => {
       const file = photoInput.files?.[0];
       if (!file) return;
-      const fd = new FormData();
-      fd.append('photo', file);
-      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        errEl.textContent = data.error || 'Gagal mengunggah foto.';
+      errEl.classList.add('hidden');
+      photoStatus.classList.remove('hidden', 'text-[#ff9f4d]');
+      photoStatus.classList.add('text-[#a4f14c]');
+      photoStatus.textContent = 'Mengoptimalkan & mengunggah foto...';
+      try {
+        const result = await uploadImageFile(file);
+        photoUrlInput.value = result.url;
+        photoPreview.innerHTML = `<img src="${result.url}" class="h-full w-full object-cover" />`;
+        photoStatus.textContent = `Foto siap disimpan (${formatBytes(result.sizeBytes)})`;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal mengunggah foto.';
+        photoStatus.classList.remove('text-[#a4f14c]');
+        photoStatus.classList.add('text-[#ff9f4d]');
+        photoStatus.textContent = message;
+        errEl.textContent = message;
         errEl.classList.remove('hidden');
-        return;
       }
-      photoUrlInput.value = data.url;
-      photoPreview.innerHTML = `<img src="${data.url}" class="h-full w-full object-cover" />`;
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-edit-member]').forEach((btn) => {
