@@ -14,6 +14,7 @@ interface Props {
   familyName?: string;
   fullBleed?: boolean;
   activeNav?: 'beranda' | 'silsilah' | 'anggota';
+  ogImage?: string;
 }
 
 const {
@@ -22,7 +23,17 @@ const {
   familyName = 'famgath',
   fullBleed = false,
   activeNav = 'beranda',
+  ogImage = '/images/og-keluarga.jpg',
 } = Astro.props;
+
+// Resolve absolute HTTPS URL so WhatsApp/Telegram/social crawlers load the thumbnail reliably
+const forwardedProto = Astro.request.headers.get('x-forwarded-proto');
+const forwardedHost = Astro.request.headers.get('x-forwarded-host') || Astro.request.headers.get('host');
+const siteOrigin = forwardedHost
+  ? `${forwardedProto || (forwardedHost.includes('localhost') || forwardedHost.startsWith('127.') || forwardedHost.startsWith('192.168.') ? 'http' : 'https')}://${forwardedHost}`
+  : Astro.url.origin;
+const canonicalUrl = `${siteOrigin}${Astro.url.pathname}`;
+const absoluteOgImage = ogImage.startsWith('http') ? ogImage : `${siteOrigin}${ogImage}`;
 ---
 
 <!doctype html>
@@ -32,7 +43,28 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- OpenGraph / WhatsApp / Social Link Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="famgath" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={absoluteOgImage} />
+    <meta property="og:image:secure_url" content={absoluteOgImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={familyName} />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteOgImage} />
     <script is:inline>
       (function () {
         try {

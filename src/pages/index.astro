@@ -53,53 +53,107 @@ const eventPayloads = events.map((ev) => ({
   familyName={settings.family_name}
   activeNav="beranda"
 >
-  <!-- Ultra-clean seamless hero (fits viewport cleanly, minimal text, max 4 elements) -->
-  <section id="top" class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16 text-center">
-    <h1
-      data-gsap="hero"
-      class="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:text-6xl leading-[1.06]"
-    >
-      {settings.family_name}
-    </h1>
-    <p
-      data-gsap="hero"
-      class="mx-auto mt-4 max-w-xl text-base text-[var(--text-secondary)] leading-relaxed sm:text-lg"
-    >
-      {settings.tagline}
-    </p>
-    <div data-gsap="hero" class="mt-7 flex flex-wrap items-center justify-center gap-3">
-      <a
-        href="#pohon"
-        class="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-transform active:scale-[0.98] hover:opacity-92 whitespace-nowrap"
+  <!-- Editorial Heritage Masthead + Layered Family Album Stage -->
+  <section id="top" class="mx-auto max-w-5xl px-4 pt-9 pb-14 sm:px-6 sm:pt-12">
+    <!-- Refined centered masthead -->
+    <div class="text-center max-w-3xl mx-auto">
+      {(settings.location || settings.founded_year) && (
+        <div
+          data-gsap="hero"
+          class="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-4 py-1.5 text-xs font-medium text-[var(--accent-strong)] dark:text-[var(--accent)] mb-5"
+        >
+          <span>{settings.location || 'Arsip Keluarga'}</span>
+          {settings.founded_year && (
+            <>
+              <span class="opacity-50">&middot;</span>
+              <span class="tnum">Sejak {settings.founded_year}</span>
+            </>
+          )}
+        </div>
+      )}
+
+      <h1
+        data-gsap="hero"
+        class="text-4xl font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-5xl lg:text-[62px] leading-[1.03]"
       >
-        <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
-        <span>Lihat Pohon Silsilah</span>
-      </a>
-      <a
-        href="#generasi"
-        class="seamless-surface inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-[var(--text-primary)] transition-transform active:scale-[0.98] hover:opacity-90 whitespace-nowrap"
+        {settings.family_name}
+      </h1>
+
+      <p
+        data-gsap="hero"
+        class="mx-auto mt-4 max-w-xl text-base text-[var(--text-secondary)] leading-relaxed sm:text-[17px]"
       >
-        <span>Lihat per Generasi</span>
-      </a>
+        {settings.tagline}
+      </p>
+
+      <div data-gsap="hero" class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="#pohon"
+          class="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-all active:scale-[0.98] hover:bg-[var(--accent-strong)] whitespace-nowrap"
+        >
+          <Icon name="ph:tree-structure-bold" class="h-4 w-4" />
+          <span>Lihat Pohon Silsilah</span>
+        </a>
+        <a
+          href="#generasi"
+          class="seamless-surface inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-medium text-[var(--text-primary)] transition-all active:scale-[0.98] hover:bg-[var(--surface-muted)] whitespace-nowrap"
+        >
+          <span>Telusuri per Generasi</span>
+        </a>
+      </div>
     </div>
 
-    <!-- Whisper-quiet inline counters (seamless, no boxes/borders) -->
-    <div
-      data-gsap="hero"
-      class="mx-auto mt-10 flex max-w-md flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm"
-    >
-      <div class="flex items-baseline gap-2">
-        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.totalMembers}</span>
-        <span class="text-[var(--text-muted)]">Anggota</span>
-      </div>
-      <div class="flex items-baseline gap-2">
-        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.generationsCount}</span>
-        <span class="text-[var(--text-muted)]">Generasi</span>
-      </div>
-      <div class="flex items-baseline gap-2">
-        <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.branches.length}</span>
-        <span class="text-[var(--text-muted)]">Cabang</span>
-      </div>
+    <!-- Layered Editorial Family Photo Frame (no overlays covering faces!) -->
+    <div data-gsap="hero" class="relative mx-auto mt-10 sm:mt-12 max-w-4xl">
+      <!-- Subtle tilted parchment-sage backing sheet for tactile album depth -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[36px] bg-[#9ba685]/28 dark:bg-[#455230]/32 -rotate-[1.1deg] translate-y-2 scale-[1.01]"
+      ></div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none hidden sm:block absolute inset-0 rounded-[36px] bg-[#ebebd8]/75 dark:bg-[#22291b]/55 rotate-[0.7deg] translate-y-1"
+      ></div>
+
+      <!-- Main seamless album frame -->
+      <figure class="heritage-mat relative m-0 rounded-[30px] sm:rounded-[36px] p-2.5 sm:p-4">
+        <div class="overflow-hidden rounded-[22px] sm:rounded-[28px] aspect-[640/455] bg-[var(--surface-muted)]">
+          <img
+            src="/images/keluarga.jpg"
+            alt={`Kebersamaan ${settings.family_name}`}
+            width="640"
+            height="455"
+            loading="eager"
+            decoding="async"
+            class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.018]"
+          />
+        </div>
+
+        <!-- Integrated caption & editorial counters cleanly below the photo -->
+        <figcaption class="mt-4 sm:mt-5 px-2 pb-1 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center justify-center sm:justify-start gap-6 sm:gap-8">
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.totalMembers}</span>
+              <span class="text-xs font-medium text-[var(--text-muted)]">Anggota</span>
+            </div>
+            <span class="h-5 w-px bg-[var(--line-hair)]" aria-hidden="true"></span>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.generationsCount}</span>
+              <span class="text-xs font-medium text-[var(--text-muted)]">Generasi</span>
+            </div>
+            <span class="h-5 w-px bg-[var(--line-hair)]" aria-hidden="true"></span>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-[var(--text-primary)] tnum">{stats.branches.length}</span>
+              <span class="text-xs font-medium text-[var(--text-muted)]">Cabang</span>
+            </div>
+          </div>
+
+          <div class="text-center sm:text-right text-xs text-[var(--text-muted)] leading-snug">
+            <div class="font-medium text-[var(--text-secondary)]">Potret Keluarga Besar</div>
+            <div class="opacity-80">{stats.aliveCount} masih bersama &middot; {stats.totalSpousePairs} pasangan</div>
+          </div>
+        </figcaption>
+      </figure>
     </div>
   </section>
 

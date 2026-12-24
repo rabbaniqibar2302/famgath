@@ -3,52 +3,59 @@
 
 @theme {
   --font-sans: "Roboto", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-leaf: #5fa634;
-  --color-leaf-bright: #75c442;
+  --color-cream: #ebebd8;
+  --color-sage: #9ba685;
+  --color-olive: #637545;
+  --color-forest: #455230;
+  --color-leaf: #637545;
+  --color-leaf-bright: #9ba685;
   --color-lime-studio: #a1ed4f;
   --color-amber-studio: #ff8c28;
 }
 
 :root {
-  /* Public Seamless Light (Rootly + Familymeet softness) */
-  --bg-canvas: #f4f7f8;
-  --bg-ambient-1: rgba(203, 228, 255, 0.55);
-  --bg-ambient-2: rgba(190, 232, 166, 0.42);
-  --surface: #ffffff;
-  --surface-soft: rgba(255, 255, 255, 0.72);
-  --surface-muted: #ebf0f2;
-  --text-primary: #141a16;
-  --text-secondary: #536058;
-  --text-muted: #76857b;
-  --accent: #5fa634;
-  --accent-strong: #4e8c29;
-  --accent-soft: rgba(95, 166, 52, 0.12);
-  --accent-ink: #ffffff;
-  --line-hair: rgba(20, 26, 22, 0.11);
-  --line-tree: rgba(20, 26, 22, 0.16);
-  --shadow-soft: 0 14px 40px -20px rgba(20, 38, 26, 0.12);
-  --shadow-float: 0 20px 50px -18px rgba(20, 38, 26, 0.16);
+  /* Heritage Botanical Light Palette (#EBEBD8, #9BA685, #637545, #455230) */
+  --bg-canvas: #f2f2e4;
+  --bg-ambient-1: rgba(155, 166, 133, 0.30);
+  --bg-ambient-2: rgba(235, 235, 216, 0.72);
+  --surface: #fafaf2;
+  --surface-soft: rgba(250, 250, 242, 0.80);
+  --surface-muted: #e3e4d1;
+  --surface-tint: #e8e9d7;
+  --text-primary: #27301b;
+  --text-secondary: #455230;
+  --text-muted: #65724e;
+  --accent: #637545;
+  --accent-strong: #455230;
+  --accent-soft: rgba(99, 117, 69, 0.14);
+  --accent-ink: #f7f7ee;
+  --line-hair: rgba(69, 82, 48, 0.13);
+  --line-tree: rgba(69, 82, 48, 0.24);
+  --shadow-soft: 0 16px 42px -22px rgba(45, 56, 28, 0.16);
+  --shadow-float: 0 24px 56px -20px rgba(39, 48, 27, 0.22);
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #090b0a;
-  --bg-ambient-1: rgba(45, 76, 36, 0.22);
-  --bg-ambient-2: rgba(34, 58, 72, 0.20);
-  --surface: #141715;
-  --surface-soft: rgba(20, 23, 21, 0.78);
-  --surface-muted: #1d211e;
-  --text-primary: #f2f5f3;
-  --text-secondary: #a2aea6;
-  --text-muted: #758279;
-  --accent: #a1ed4f;
-  --accent-strong: #b4f56c;
-  --accent-soft: rgba(161, 237, 79, 0.14);
-  --accent-ink: #0b0f0a;
-  --line-hair: rgba(255, 255, 255, 0.07);
-  --line-tree: rgba(255, 255, 255, 0.20);
+  /* Deep Forest Olive Dark Palette (harmonized with #EBEBD8, #9BA685, #637545, #455230) */
+  --bg-canvas: #0e120a;
+  --bg-ambient-1: rgba(99, 117, 69, 0.22);
+  --bg-ambient-2: rgba(69, 82, 48, 0.26);
+  --surface: #171c12;
+  --surface-soft: rgba(23, 28, 18, 0.82);
+  --surface-muted: #22291b;
+  --surface-tint: #1d2416;
+  --text-primary: #ebebd8;
+  --text-secondary: #b7c0a4;
+  --text-muted: #8a9576;
+  --accent: #9ba685;
+  --accent-strong: #b4be9e;
+  --accent-soft: rgba(155, 166, 133, 0.16);
+  --accent-ink: #11160b;
+  --line-hair: rgba(235, 235, 216, 0.08);
+  --line-tree: rgba(235, 235, 216, 0.22);
   --shadow-soft: 0 16px 40px -22px rgba(0, 0, 0, 0.65);
-  --shadow-float: 0 22px 54px -18px rgba(0, 0, 0, 0.78);
+  --shadow-float: 0 24px 58px -18px rgba(0, 0, 0, 0.78);
   color-scheme: dark;
 }
 
@@ -104,11 +111,18 @@ body {
   transition: background-color 260ms ease, color 260ms ease;
 }
 
-/* Soft seamless ambient sky + leaf backdrop (inspired by Rootly) */
+/* Soft seamless ambient heritage canopy backdrop */
 .ambient-canvas {
   background-image:
-    radial-gradient(65% 45% at 15% 0%, var(--bg-ambient-1), transparent 72%),
-    radial-gradient(55% 42% at 88% 4%, var(--bg-ambient-2), transparent 70%);
+    radial-gradient(62% 48% at 12% 0%, var(--bg-ambient-1), transparent 72%),
+    radial-gradient(58% 45% at 88% 6%, var(--bg-ambient-2), transparent 72%),
+    radial-gradient(50% 40% at 50% 100%, var(--bg-ambient-1), transparent 74%);
+}
+
+/* Gentle album mat backdrop used for the editorial family hero frame */
+.heritage-mat {
+  background-color: var(--surface-tint);
+  box-shadow: var(--shadow-float);
 }
 
 .seamless-surface {
@@ -410,7 +424,7 @@ html.lenis body {
 }
 
 [data-theme="dark"] .nav-pill-indicator {
-  background-color: #2c332e;
+  background-color: #2f3924;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
 }
 
@@ -438,7 +452,7 @@ html.lenis body {
 }
 
 [data-theme="dark"] .mobile-nav-pill[data-active="true"] {
-  background-color: #2c332e;
+  background-color: #2f3924;
   color: var(--text-primary);
 }
 

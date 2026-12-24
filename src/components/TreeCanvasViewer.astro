@@ -404,8 +404,8 @@ const branches = Array.from(new Set(members.map((m) => (m.branch_name || 'Induk'
           ? `<img src="${esc(m.photo_url)}" alt="${esc(m.full_name)}" class="h-20 w-20 rounded-full object-cover mx-auto" />`
           : `<div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full text-xl font-bold ${
               m.gender === 'L'
-                ? 'bg-[#e1f1d6] text-[#336617] dark:bg-[#23321b] dark:text-[#b4f26e]'
-                : 'bg-[#e4effa] text-[#285380] dark:bg-[#1b2733] dark:text-[#9ccbff]'
+                ? 'bg-[#dde2ce] text-[#3a4626] dark:bg-[#27311d] dark:text-[#d6dcc4]'
+                : 'bg-[#e9e8d5] text-[#555336] dark:bg-[#2c2c20] dark:text-[#ebebd8]'
             }">${esc(initials)}</div>`;
 
         drawerBody.innerHTML = `
