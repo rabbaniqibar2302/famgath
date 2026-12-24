@@ -114,9 +114,22 @@ const {
     {!fullBleed && (
       <footer class="mt-20 px-4 pb-24 pt-10 sm:pb-12">
         <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row text-sm text-[var(--text-muted)]">
-          <div class="flex items-center gap-2.5">
-            <BrandLogo markOnly />
-            <span>famgath &middot; {familyName}</span>
+          <div class="flex flex-col items-center gap-1 sm:items-start">
+            <div class="flex items-center gap-2.5">
+              <BrandLogo markOnly />
+              <span>famgath &middot; {familyName}</span>
+            </div>
+            <p class="text-xs text-[var(--text-muted)]/85 sm:pl-[46px]">
+              &copy; {new Date().getFullYear()}{' '}
+              <a
+                href="https://porto.hsqbr.my.id/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors"
+              >
+                Herman Tohari &amp; Rizqi
+              </a>
+            </p>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-5">
             <a href={activeNav === 'beranda' ? '#top' : '/'} class="hover:text-[var(--text-primary)] transition-colors">Beranda</a>
