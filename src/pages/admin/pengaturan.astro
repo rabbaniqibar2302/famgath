@@ -55,14 +55,42 @@ const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
           </div>
         </div>
 
-        <div class="pt-4 border-t border-[var(--adm-hair)] grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div class="space-y-1.5">
-            <label for="s-admin-name" class="block text-xs text-[var(--adm-muted)]">Nama Tampilan Admin</label>
-            <input id="s-admin-name" name="admin_display_name" value={admin?.display_name ?? 'Admin'} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+        <div class="pt-4 border-t border-[var(--adm-hair)] space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <label for="s-admin-user" class="block text-xs text-[var(--adm-muted)]">Username Admin</label>
+              <input id="s-admin-user" type="text" readonly value={admin?.username ?? 'admin'} class="w-full rounded-2xl bg-[var(--adm-pill)]/60 px-4 py-2.5 text-sm text-[var(--adm-muted)] border border-[var(--adm-hair)] cursor-default" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="s-admin-name" class="block text-xs text-[var(--adm-muted)]">Nama Tampilan Admin</label>
+              <input id="s-admin-name" name="admin_display_name" value={admin?.display_name ?? 'Admin'} class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+            </div>
           </div>
+
           <div class="space-y-1.5">
-            <label for="s-pass" class="block text-xs text-[var(--adm-muted)]">Ganti Kata Sandi (Opsional)</label>
-            <input id="s-pass" name="new_password" type="password" placeholder="Min. 8 karakter" class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)]" />
+            <label for="s-pass" class="block text-xs text-[var(--adm-muted)]">Ganti Kata Sandi Baru (Opsional)</label>
+            <div class="relative">
+              <input
+                id="s-pass"
+                name="new_password"
+                type="password"
+                placeholder="Min. 8 karakter"
+                class="w-full rounded-2xl bg-[var(--adm-pill)] px-4 py-2.5 pr-12 text-sm text-[var(--adm-text)] border border-[var(--adm-hair)] focus:outline-none focus:ring-1 focus:ring-[#a4f14c]"
+              />
+              <button
+                type="button"
+                id="toggle-settings-pass"
+                aria-label="Tampilkan kata sandi baru"
+                title="Tampilkan kata sandi baru"
+                class="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--adm-muted)] hover:bg-[var(--adm-card-hover)] hover:text-[var(--adm-text)] transition-colors cursor-pointer"
+              >
+                <span id="eye-open-set"><Icon name="ph:eye-bold" class="h-4 w-4" /></span>
+                <span id="eye-closed-set" class="hidden"><Icon name="ph:eye-slash-bold" class="h-4 w-4" /></span>
+              </button>
+            </div>
+            <p class="text-[11px] leading-relaxed text-[var(--adm-muted)]">
+              Demi keamanan, kata sandi lama disimpan terenkripsi (hash <code class="text-[var(--adm-text)]">scrypt</code>) sehingga tidak dapat ditampilkan kembali. Gunakan tombol mata di kanan untuk melihat kata sandi baru saat mengganti.
+            </p>
           </div>
         </div>
 
@@ -149,6 +177,19 @@ const rssMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
   <script>
     const form = document.getElementById('settings-form') as HTMLFormElement;
     const msgEl = document.getElementById('s-msg')!;
+    const setPassInput = document.getElementById('s-pass') as HTMLInputElement;
+    const toggleSetPass = document.getElementById('toggle-settings-pass');
+    const eyeOpenSet = document.getElementById('eye-open-set');
+    const eyeClosedSet = document.getElementById('eye-closed-set');
+
+    toggleSetPass?.addEventListener('click', () => {
+      const show = setPassInput.type === 'password';
+      setPassInput.type = show ? 'text' : 'password';
+      eyeOpenSet?.classList.toggle('hidden', show);
+      eyeClosedSet?.classList.toggle('hidden', !show);
+      toggleSetPass.setAttribute('aria-label', show ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru');
+      toggleSetPass.setAttribute('title', show ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru');
+    });
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);

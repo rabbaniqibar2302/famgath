@@ -11,3 +11,9 @@ uploads/
 *.db-shm
 .DS_Store
 npm-debug.log*
+
+# Local-only server deployment configs & notes (keep on laptop, do not publish)
+deploy/
+DEPLOY.md
+*.key
+*.pem

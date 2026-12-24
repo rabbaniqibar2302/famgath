@@ -20,7 +20,7 @@ Jika `DATABASE_URL` belum disetel, aplikasi otomatis menggunakan fallback SQLite
 - Halaman publik: `http://localhost:4321/`
 - Pohon silsilah penuh: `http://localhost:4321/silsilah`
 - Panel admin: `http://localhost:4321/admin`
-- Kredensial default lokal: username `admin` / sandi `admin123` (ubah melalui `.env` atau menu **Pengaturan** sebelum online di server).
+- Kredensial admin tunggal diatur melalui variabel `ADMIN_USERNAME` dan `ADMIN_PASSWORD` pada file `.env` (dan dapat diganti kapan saja di menu **Pengaturan**).
 
 ## Deploy ke Server Debian (1GB RAM / 1 Core)
 Lihat panduan lengkap di [deploy/DEBIAN_SETUP.md](./deploy/DEBIAN_SETUP.md).

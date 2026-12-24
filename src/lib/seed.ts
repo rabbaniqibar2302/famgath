@@ -41,8 +41,12 @@ export async function seedDatabaseIfNeeded(db: DbClient): Promise<void> {
   if (Number(adminCount.rows[0]?.cnt ?? 0) === 0) {
     const username = (process.env.ADMIN_USERNAME || 'admin').trim().toLowerCase();
     const displayName = (process.env.ADMIN_NAME || 'Pengelola Keluarga').trim();
-    const password = process.env.ADMIN_PASSWORD || 'admin123';
+    const generated = !process.env.ADMIN_PASSWORD ? crypto.randomBytes(10).toString('base64url') : null;
+    const password = process.env.ADMIN_PASSWORD || generated!;
     const passwordHash = hashPasswordSync(password);
+    if (generated) {
+      console.log(`[famgath] Akun admin dibuat (${username}). Setel ADMIN_PASSWORD di .env atau sandi sementara: ${generated}`);
+    }
 
     await db.query(
       `INSERT INTO admins (id, username, display_name, password_hash, avatar_url, updated_at)

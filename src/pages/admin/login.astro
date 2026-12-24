@@ -68,15 +68,27 @@ const settings = await getSiteSettings();
           <label for="password" class="block text-xs font-medium uppercase tracking-wider text-[#9ea39e]">
             Kata Sandi
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••••••"
-            class="w-full rounded-2xl bg-[#1d1d1d] px-4 py-3 text-sm text-white placeholder:text-[#666b66] focus:outline-none focus:ring-2 focus:ring-[#a4f14c]"
-          />
+          <div class="relative">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Masukkan kata sandi"
+              class="w-full rounded-2xl bg-[#1d1d1d] px-4 py-3 pr-12 text-sm text-white placeholder:text-[#666b66] focus:outline-none focus:ring-2 focus:ring-[#a4f14c]"
+            />
+            <button
+              type="button"
+              id="toggle-login-pass"
+              aria-label="Tampilkan kata sandi"
+              title="Tampilkan kata sandi"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-[#8b8f8b] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <span id="eye-open-login"><Icon name="ph:eye-bold" class="h-4 w-4" /></span>
+              <span id="eye-closed-login" class="hidden"><Icon name="ph:eye-slash-bold" class="h-4 w-4" /></span>
+            </button>
+          </div>
         </div>
 
         <label for="remember" class="flex items-center gap-2.5 pt-1 text-xs text-[#c3c7c3] cursor-pointer select-none">
@@ -101,10 +113,6 @@ const settings = await getSiteSettings();
           <Icon name="ph:arrow-right-bold" class="h-4 w-4" />
         </button>
       </form>
-
-      <div class="mt-6 rounded-2xl bg-[#1a1a1a] px-4 py-3 text-[11.5px] leading-relaxed text-[#8b8f8b]">
-        Default lokal: username <code class="text-[#d6dad6]">admin</code> &middot; sandi <code class="text-[#d6dad6]">admin123</code> (ubah lewat <strong class="text-white">Pengaturan</strong> atau <code class="text-[#d6dad6]">.env</code> sebelum online).
-      </div>
     </div>
 
     <script>
@@ -112,7 +120,20 @@ const settings = await getSiteSettings();
       const errEl = document.getElementById('login-error')!;
       const btn = document.getElementById('login-submit') as HTMLButtonElement;
       const userEl = document.getElementById('username') as HTMLInputElement;
+      const passEl = document.getElementById('password') as HTMLInputElement;
       const remEl = document.getElementById('remember') as HTMLInputElement;
+      const togglePassBtn = document.getElementById('toggle-login-pass');
+      const eyeOpen = document.getElementById('eye-open-login');
+      const eyeClosed = document.getElementById('eye-closed-login');
+
+      togglePassBtn?.addEventListener('click', () => {
+        const show = passEl.type === 'password';
+        passEl.type = show ? 'text' : 'password';
+        eyeOpen?.classList.toggle('hidden', show);
+        eyeClosed?.classList.toggle('hidden', !show);
+        togglePassBtn.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        togglePassBtn.setAttribute('title', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      });
 
       try {
         const savedUser = localStorage.getItem('famgath-remember-user');

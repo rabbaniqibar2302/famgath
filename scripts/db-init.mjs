@@ -106,17 +106,20 @@ async function run() {
       for (const s of STATEMENTS) await pool.query(s);
       const count = await pool.query('SELECT COUNT(*) AS cnt FROM admins');
       if (Number(count.rows[0].cnt) === 0) {
+        const generated = !process.env.ADMIN_PASSWORD ? crypto.randomBytes(10).toString('base64url') : null;
+        const adminPass = process.env.ADMIN_PASSWORD || generated;
         await pool.query(
           `INSERT INTO admins (id, username, display_name, password_hash, avatar_url, updated_at)
            VALUES (1, $1, $2, $3, NULL, $4)`,
           [
             (process.env.ADMIN_USERNAME || 'admin').toLowerCase(),
             process.env.ADMIN_NAME || 'Pengelola Keluarga',
-            hashPassword(process.env.ADMIN_PASSWORD || 'admin123'),
+            hashPassword(adminPass),
             now,
           ],
         );
         console.log('[db:init] Akun admin berhasil dibuat.');
+        if (generated) console.log(`[db:init] Sandi sementara admin (ubah segera): ${generated}`);
       }
       console.log('[db:init] Selesai! Data contoh akan otomatis terisi saat server dijalankan pertama kali jika tabel anggota masih kosong.');
     } finally {
