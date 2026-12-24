@@ -1,0 +1,85 @@
+name: Deploy FamGath to Helipod VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: famgath-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Astro SSR bundle
+        run: npm run build
+
+      - name: Package production artifact
+        run: tar -czf /tmp/famgath-release.tar.gz dist package.json package-lock.json scripts
+
+      - name: Configure SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload artifact to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -i ~/.ssh/id_deploy -P "$VPS_PORT" /tmp/famgath-release.tar.gz "$VPS_USER@$VPS_HOST:/tmp/famgath-release.tar.gz"
+
+      - name: Extract, install prod deps, restart & verify
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'bash -se' <<'REMOTE'
+            set -e
+            mkdir -p /var/www/famgath/uploads
+            rm -rf /var/www/famgath/dist /var/www/famgath/scripts
+            tar -xzf /tmp/famgath-release.tar.gz -C /var/www/famgath
+            rm -f /tmp/famgath-release.tar.gz
+            cd /var/www/famgath
+            npm install --omit=dev --no-audit --no-fund
+            set -a && source /var/www/famgath/.env && set +a
+            npm run db:init
+            systemctl restart famgath
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS http://127.0.0.1:4322/api/health; then
+                echo ""
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "Health check failed after restart"
+            journalctl -u famgath -n 30 --no-pager
+            exit 1
+          REMOTE
